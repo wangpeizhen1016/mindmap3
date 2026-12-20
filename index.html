@@ -2,7 +2,11 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="MindMap" />
+  <meta name="theme-color" content="#ffffff" id="metaThemeColor" />
   <title>Mindsea Studio — 純前端心智圖工作室</title>
   <style>
     /* ==========================================================================
@@ -177,6 +181,7 @@
       width: 100vw;
       height: 100dvh;
       overflow: hidden;
+      overscroll-behavior: none;
       background-color: var(--bg-canvas);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
@@ -242,13 +247,14 @@
     }
 
     /* ==========================================================================
-       4. 頂部工具列
+       4. 頂部工具列（支援 iOS 狀態列／動態島安全區）
        ========================================================================== */
     .topbar {
       position: fixed;
-      top: 12px;
-      left: 12px;
-      right: 12px;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: max(10px, env(safe-area-inset-top)) 12px 0 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -457,10 +463,43 @@
       margin: 4px 0;
     }
 
+    .theme-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .theme-menu-item:hover {
+      background: var(--surface-hover);
+    }
+
+    .theme-menu-item.active {
+      background: var(--accent-bg);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .theme-menu-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+
     /* 搜尋條 */
     .search-bar {
       position: fixed;
-      top: 64px;
+      top: calc(max(10px, env(safe-area-inset-top)) + 52px);
       right: 12px;
       width: 280px;
       max-width: calc(100vw - 24px);
@@ -501,7 +540,7 @@
     /* 連線模式提示條 */
     .link-banner {
       position: fixed;
-      top: 64px;
+      top: calc(max(10px, env(safe-area-inset-top)) + 52px);
       left: 50%;
       transform: translateX(-50%);
       display: none;
@@ -532,12 +571,12 @@
     }
 
     /* ==========================================================================
-       5. 底部三區防重疊佈局：左下縮放 | 中下節點操作+7色 | 右下7色畫布主題
+       5. 底部佈局：僅保留唯一一組「節點操作列 + 節點色」與獨立縮放列
        ========================================================================== */
     .zoom-pill {
       position: fixed;
-      left: 14px;
-      bottom: 14px;
+      left: 16px;
+      bottom: max(18px, calc(env(safe-area-inset-bottom) + 8px));
       display: flex;
       align-items: center;
       gap: 2px;
@@ -549,6 +588,75 @@
       border-radius: 13px;
       box-shadow: var(--shadow);
       z-index: 35;
+    }
+
+    .zoom-val {
+      min-width: 42px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-dim);
+    }
+
+    .bottom-dock {
+      position: fixed;
+      left: 50%;
+      bottom: max(14px, calc(env(safe-area-inset-bottom) + 8px));
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-strong);
+      border-radius: 15px;
+      box-shadow: var(--shadow-lg);
+      z-index: 45;
+      max-width: calc(100vw - 24px);
+    }
+
+    .dock-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .dock-color-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-dim);
+      white-space: nowrap;
+      padding-right: 2px;
+    }
+
+    .swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 2px;
+    }
+
+    .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(15, 23, 42, 0.14);
+      cursor: pointer;
+      transition: transform 0.13s ease, box-shadow 0.13s ease;
+      flex-shrink: 0;
+      padding: 0;
+    }
+
+    .swatch:hover {
+      transform: scale(1.18);
+    }
+
+    .swatch.active {
+      border-color: var(--text);
+      box-shadow: 0 0 0 2px var(--surface-solid), 0 0 0 4px var(--select-ring);
+      transform: scale(1.08);
     }
 
     .zoom-val {
@@ -823,73 +931,73 @@
 
     .modal-input:focus {
       border-color: var(--accent);
-    }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 72px;
-      left: 50%;
-      transform: translateX(-50%) translateY(14px);
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 16px;
-      background: var(--surface-solid);
-      color: var(--text);
-      border: 1px solid var(--border-strong);
-      border-radius: 99px;
-      font-size: 13px;
-      font-weight: 500;
-      box-shadow: var(--shadow-lg);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s;
-      z-index: 110;
-      white-space: nowrap;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-      pointer-events: auto;
-    }
-
-    .toast-btn {
-      border: none;
-      background: var(--accent-bg);
-      color: var(--accent);
-      font-weight: 700;
-      font-size: 12.5px;
-      padding: 3px 10px;
-      border-radius: 99px;
-      cursor: pointer;
-    }
-
-    /* 響應式防重疊：平板與手機版自動分層 */
-    @media (max-width: 1120px) {
-      .bottom-dock {
-        max-width: calc(100vw - 24px);
-        bottom: 62px;
+    /* 響應式與 iOS 主畫面防重疊佈局 */
+    @media (max-width: 960px) {
+      .zoom-pill {
+        left: auto;
+        right: 10px;
+        bottom: calc(max(14px, env(safe-area-inset-bottom)) + 116px);
+        flex-direction: column;
+        padding: 5px 4px;
+        gap: 3px;
       }
-      .toast {
-        bottom: 118px;
+      .zoom-pill .sep {
+        width: 18px;
+        height: 1px;
+        margin: 2px 0;
+      }
+      .zoom-val {
+        min-width: 34px;
+        font-size: 11px;
       }
     }
 
     @media (max-width: 768px) {
       .hide-sm { display: none !important; }
-      .map-select { max-width: 120px; }
-      .zoom-pill { left: 8px; bottom: 10px; padding: 4px; }
-      .theme-pill { right: 8px; bottom: 10px; padding: 6px 8px; gap: 5px; }
-      .theme-dot { width: 17px; height: 17px; }
-      .bottom-dock { bottom: 56px; padding: 5px 7px; }
-      .toast { bottom: 112px; }
+      .map-select { max-width: 112px; }
+      .bottom-dock {
+        width: calc(100vw - 20px);
+        max-width: 440px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 8px 10px;
+      }
+      .bottom-dock > .sep {
+        display: none;
+      }
+      .dock-row {
+        justify-content: space-between;
+        width: 100%;
+      }
+      .dock-row .btn {
+        flex: 1;
+        padding: 0 6px;
+        font-size: 12.5px;
+        height: 34px;
+      }
+      .dock-row-colors {
+        justify-content: center;
+        gap: 8px;
+        padding-top: 2px;
+        border-top: 1px solid var(--border);
+      }
+      .swatches {
+        gap: 10px;
+      }
+      .swatch {
+        width: 28px;
+        height: 28px;
+      }
+      .inline-editor,
+      .search-input,
+      .modal-input,
+      .md-textarea {
+        font-size: 16px !important;
+      }
+      .toast {
+        bottom: calc(max(14px, env(safe-area-inset-bottom)) + 110px);
+      }
     }
   </style>
 </head>
@@ -933,6 +1041,12 @@
         <span class="hide-sm">大綱 / MD</span>
       </button>
 
+      <!-- 畫布背景主題選單（7 種畫布背景集中於頂部） -->
+      <div class="dropdown" id="dd-theme">
+        <button class="btn" id="btn-theme-toggle" title="切換畫布背景主題">🎨 <span class="hide-sm">背景</span></button>
+        <div class="dropdown-menu" id="theme-dropdown-menu" style="min-width:170px;"></div>
+      </div>
+
       <!-- 匯入／匯出選單 -->
       <div class="dropdown" id="dd-io">
         <button class="btn btn-primary" id="btn-io-toggle">匯入 / 匯出</button>
@@ -962,31 +1076,31 @@
   <!-- 關聯線模式提示 -->
   <div class="link-banner" id="link-banner">
     <span>🔗 請點擊目標節點以建立關聯線</span>
-    <button id="btn-cancel-link">取消 (Esc)</button>
-  </div>
-
-  <!-- 左下角：縮放控制列 -->
+  <!-- 左下角（手機版自動移至右側直立）：縮放控制列 -->
   <div class="zoom-pill">
-    <button class="btn btn-icon" id="btn-zoom-out" title="縮小">－</button>
-    <span class="zoom-val" id="zoom-val">100%</span>
     <button class="btn btn-icon" id="btn-zoom-in" title="放大">＋</button>
+    <span class="zoom-val" id="zoom-val">100%</span>
+    <button class="btn btn-icon" id="btn-zoom-out" title="縮小">－</button>
     <div class="sep"></div>
     <button class="btn" id="btn-fit" title="置中適應畫面 (F)" style="height:28px;padding:0 8px;font-size:12px;">置中</button>
   </div>
 
-  <!-- 中下方：節點操作列 + 7 種節點／分支顏色圓點 -->
+  <!-- 底部唯一操作列：節點編輯按鈕 + 7 種節點顏色（絕不影響背景） -->
   <div class="bottom-dock" id="bottom-dock">
-    <button class="btn" id="dock-add-child" title="新增子節點 (Tab)">＋ 子節點 <span class="kbd hide-sm">Tab</span></button>
-    <button class="btn" id="dock-add-sibling" title="新增同層節點 (Enter)">＋ 同層 <span class="kbd hide-sm">Enter</span></button>
-    <button class="btn btn-danger-solid" id="dock-delete" title="刪除節點 (Del)">🗑 刪除 <span class="kbd hide-sm">Del</span></button>
-    <button class="btn" id="dock-flip" title="切換左右側">⇄ 換邊</button>
-    <button class="btn" id="dock-link" title="建立跨節點虛線關聯線">🔗 關聯線</button>
+    <div class="dock-row dock-row-actions">
+      <button class="btn" id="dock-add-child" title="新增子節點 (Tab)">＋子節點 <span class="kbd hide-sm">Tab</span></button>
+      <button class="btn" id="dock-add-sibling" title="新增同層節點 (Enter)">＋同層 <span class="kbd hide-sm">Enter</span></button>
+      <button class="btn" id="dock-edit" title="編輯文字 (Space)">✎ 編輯</button>
+      <button class="btn hide-sm" id="dock-flip" title="切換左右側">⇄ 換邊</button>
+      <button class="btn" id="dock-link" title="建立跨節點虛線關聯線">🔗 連線</button>
+      <button class="btn btn-danger-solid" id="dock-delete" title="刪除節點 (Del)">🗑 刪除 <span class="kbd hide-sm">Del</span></button>
+    </div>
     <div class="sep"></div>
-    <div class="swatches" id="dock-swatches" aria-label="七種節點與分支配色"></div>
+    <div class="dock-row dock-row-colors">
+      <span class="dock-color-label">節點色</span>
+      <div class="swatches" id="dock-swatches" aria-label="七種節點與分支配色"></div>
+    </div>
   </div>
-
-  <!-- 右下角：7 種畫布主題配色列 -->
-  <div class="theme-pill" id="theme-pill" aria-label="七種畫布背景主題"></div>
 
   <!-- 節點右鍵選單（含 7 色快捷選色） -->
   <div class="context-menu" id="context-menu">
@@ -2397,8 +2511,11 @@
 
       function applyThemeUI() {
         document.body.setAttribute('data-theme', store.theme);
-        document.querySelectorAll('#theme-pill .theme-dot').forEach(dot => {
-          dot.classList.toggle('active', dot.dataset.themeId === store.theme);
+        const tokens = THEME_MAP[store.theme] || THEME_MAP.white;
+        const metaTheme = document.getElementById('metaThemeColor');
+        if (metaTheme) metaTheme.setAttribute('content', tokens.bg);
+        document.querySelectorAll('#theme-dropdown-menu .theme-menu-item').forEach(item => {
+          item.classList.toggle('active', item.dataset.themeId === store.theme);
         });
       }
 
@@ -2889,32 +3006,86 @@
           const text = document.getElementById('md-textarea').value;
           pushHistory();
           const rebuilt = markdownToDoc(text, getActiveDoc().name);
-          getActiveEntry().doc = rebuilt;
-          selectedNodeId = rebuilt.map.root;
-          syncMapSelect();
-          scheduleSave();
-          render(true);
-          showToast('已套用大綱到心智圖');
-        });
-
-        // 匯入 / 匯出下拉
+        // 匯入 / 匯出 與 畫布背景 下拉選單
         const dd = document.getElementById('dd-io');
+        const ddTheme = document.getElementById('dd-theme');
         document.getElementById('btn-io-toggle').addEventListener('click', (e) => {
           e.stopPropagation();
+          ddTheme.classList.remove('open');
           dd.classList.toggle('open');
+        });
+        document.getElementById('btn-theme-toggle').addEventListener('click', (e) => {
+          e.stopPropagation();
+          dd.classList.remove('open');
+          ddTheme.classList.toggle('open');
         });
         document.addEventListener('click', () => {
           dd.classList.remove('open');
+          ddTheme.classList.remove('open');
           closeContextMenu();
         });
+        // 底部節點操作列（阻擋觸控事件穿透到畫布）
+        const bottomDock = document.getElementById('bottom-dock');
+        ['pointerdown', 'touchstart', 'mousedown'].forEach(evt => {
+          bottomDock.addEventListener(evt, (e) => e.stopPropagation(), { passive: true });
+        });
+        document.getElementById('dock-add-child').addEventListener('click', () => addChildNode(selectedNodeId));
+        document.getElementById('dock-add-sibling').addEventListener('click', () => addSiblingNode(selectedNodeId));
+        document.getElementById('dock-edit').addEventListener('click', () => {
+          if (selectedNodeId) startInlineEdit(selectedNodeId);
+        });
+        document.getElementById('dock-delete').addEventListener('click', deleteSelectedNode);
+        document.getElementById('dock-flip').addEventListener('click', () => flipBranchSide(selectedNodeId));
+        document.getElementById('dock-link').addEventListener('click', () => {
+          if (linkingFromId) cancelLinking();
+          else startLinking(selectedNodeId);
+        });
 
-        const fileInput = document.getElementById('file-input');
-        document.getElementById('btn-import').addEventListener('click', () => fileInput.click());
-        fileInput.addEventListener('change', (e) => {
-          if (e.target.files && e.target.files[0]) {
-            handleImportFile(e.target.files[0]);
-            fileInput.value = '';
-          }
+        // 建立 7 種節點／分支顏色圓點（底部操作列 + 右鍵選單，僅改變節點色）
+        const swatchesWrap = document.getElementById('dock-swatches');
+        const ctxColors = document.getElementById('ctx-colors');
+        NODE_COLORS.forEach(c => {
+          const sw = document.createElement('button');
+          sw.className = 'swatch';
+          sw.dataset.color = c.hex;
+          sw.style.background = c.hex;
+          sw.title = `節點顏色：${c.name}`;
+          sw.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setNodeColor(selectedNodeId, c.hex);
+          });
+          swatchesWrap.appendChild(sw);
+
+          const csw = document.createElement('button');
+          csw.className = 'swatch';
+          csw.dataset.color = c.hex;
+          csw.style.background = c.hex;
+          csw.title = c.name;
+          csw.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeContextMenu();
+            setNodeColor(selectedNodeId, c.hex);
+          });
+          ctxColors.appendChild(csw);
+        });
+
+        // 建立頂部 🎨 背景 下拉選單的 7 種畫布背景主題
+        const themeMenu = document.getElementById('theme-dropdown-menu');
+        CANVAS_THEMES.forEach(t => {
+          const item = document.createElement('button');
+          item.className = 'theme-menu-item';
+          item.dataset.themeId = t.id;
+          item.innerHTML = `<span class="theme-menu-dot" style="background:${t.swatch}"></span><span>${t.name}</span>`;
+          item.addEventListener('click', (e) => {
+            e.stopPropagation();
+            store.theme = t.id;
+            applyThemeUI();
+            scheduleSave();
+            render(false);
+            ddTheme.classList.remove('open');
+            showToast(`已切換畫布背景：${t.name}`);
+          });
+          themeMenu.appendChild(item);
         });
         document.getElementById('btn-export-md').addEventListener('click', exportMd);
         document.getElementById('btn-export-json').addEventListener('click', exportJson);
