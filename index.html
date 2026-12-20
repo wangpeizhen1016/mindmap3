@@ -16,7 +16,7 @@
     [data-theme="white"] {
       --bg-canvas: #ffffff;
       --dot-color: #d1d9e6;
-      --surface: rgba(255, 255, 255, 0.94);
+      --surface: rgba(255, 255, 255, 0.95);
       --surface-solid: #ffffff;
       --surface-hover: #f1f5f9;
       --border: rgba(15, 23, 42, 0.10);
@@ -37,7 +37,7 @@
     [data-theme="paper"] {
       --bg-canvas: #faf6ef;
       --dot-color: #d8cebc;
-      --surface: rgba(252, 249, 243, 0.94);
+      --surface: rgba(252, 249, 243, 0.95);
       --surface-solid: #fcf9f3;
       --surface-hover: #f0e8da;
       --border: rgba(74, 59, 44, 0.12);
@@ -58,7 +58,7 @@
     [data-theme="latte"] {
       --bg-canvas: #f4ebe0;
       --dot-color: #d2c1aa;
-      --surface: rgba(250, 243, 234, 0.94);
+      --surface: rgba(250, 243, 234, 0.95);
       --surface-solid: #faf3ea;
       --surface-hover: #eadccb;
       --border: rgba(82, 58, 38, 0.13);
@@ -79,7 +79,7 @@
     [data-theme="forest"] {
       --bg-canvas: #edf7f1;
       --dot-color: #b8dac6;
-      --surface: rgba(246, 252, 248, 0.94);
+      --surface: rgba(246, 252, 248, 0.95);
       --surface-solid: #f6fcf8;
       --surface-hover: #ddf0e4;
       --border: rgba(20, 83, 45, 0.12);
@@ -100,7 +100,7 @@
     [data-theme="sky"] {
       --bg-canvas: #edf4fc;
       --dot-color: #bccfe8;
-      --surface: rgba(247, 251, 255, 0.94);
+      --surface: rgba(247, 251, 255, 0.95);
       --surface-solid: #f7fbff;
       --surface-hover: #dfecfa;
       --border: rgba(30, 58, 138, 0.11);
@@ -121,7 +121,7 @@
     [data-theme="sakura"] {
       --bg-canvas: #fdf2f6;
       --dot-color: #ebc7d5;
-      --surface: rgba(255, 249, 251, 0.94);
+      --surface: rgba(255, 249, 251, 0.95);
       --surface-solid: #fff9fb;
       --surface-hover: #fae3ec;
       --border: rgba(131, 24, 67, 0.11);
@@ -142,7 +142,7 @@
     [data-theme="dark"] {
       --bg-canvas: #141821;
       --dot-color: #2a3245;
-      --surface: rgba(26, 32, 46, 0.94);
+      --surface: rgba(26, 32, 46, 0.95);
       --surface-solid: #1a202e;
       --surface-hover: #273045;
       --border: rgba(148, 163, 184, 0.18);
@@ -161,7 +161,7 @@
     }
 
     /* ==========================================================================
-       2. 基礎重設（iOS PWA 安全全螢幕）
+       2. iOS PWA 視窗鎖定與基礎重設
        ========================================================================== */
     *, *::before, *::after {
       box-sizing: border-box;
@@ -169,13 +169,14 @@
     }
 
     html, body {
-      margin: 0;
-      padding: 0;
+      position: fixed;
+      inset: 0;
       width: 100%;
       height: 100%;
-      height: 100dvh;
       overflow: hidden;
       overscroll-behavior: none;
+      margin: 0;
+      padding: 0;
       background-color: var(--bg-canvas);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
@@ -190,10 +191,14 @@
       color: inherit;
     }
 
+    button {
+      touch-action: manipulation;
+    }
+
     /* ==========================================================================
-       3. 無限互動畫布
+       3. 無限互動畫布（嚴格 touch-action: none）
        ========================================================================== */
-    .canvas-stage {
+    #stage {
       position: fixed;
       inset: 0;
       width: 100%;
@@ -231,7 +236,7 @@
     }
 
     /* ==========================================================================
-       4. 頂部工具列（兩排精簡設計，嚴格限制 100% 寬度絕不裁切）
+       4. 頂部兩排懸浮工具列（避開動態島與狀態列）
        ========================================================================== */
     .topbar {
       position: fixed;
@@ -279,8 +284,8 @@
 
     .map-select {
       height: 32px;
-      min-width: 110px;
-      max-width: 165px;
+      min-width: 112px;
+      max-width: 168px;
       padding: 0 8px;
       border: 1px solid var(--border-strong);
       border-radius: 8px;
@@ -309,6 +314,7 @@
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
+      touch-action: manipulation;
       transition: background 0.14s, transform 0.1s;
     }
 
@@ -376,14 +382,14 @@
     }
 
     /* ==========================================================================
-       5. 浮動下拉選單（掛在 body 層避免被 overflow-x 裁切）
+       5. 獨立懸浮彈出選單（背景主題 / 匯出）與搜尋列
        ========================================================================== */
-    .floating-menu {
+    .popover {
       position: fixed;
       display: none;
       flex-direction: column;
       gap: 2px;
-      min-width: 185px;
+      min-width: 188px;
       padding: 6px;
       background: var(--surface-solid);
       border: 1px solid var(--border-strong);
@@ -392,7 +398,7 @@
       z-index: 95;
     }
 
-    .floating-menu.open {
+    .popover.open {
       display: flex;
     }
 
@@ -409,6 +415,7 @@
       font-size: 13.5px;
       text-align: left;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     .menu-item:hover {
@@ -435,7 +442,6 @@
       flex-shrink: 0;
     }
 
-    /* 關聯線模式提示條 */
     .link-banner {
       position: fixed;
       top: calc(96px + env(safe-area-inset-top));
@@ -470,9 +476,9 @@
     }
 
     /* ==========================================================================
-       6. 右側直立縮放懸浮鈕（絕不與頂部或底部重疊）
+       6. 右側直立縮放懸浮控制（zoom-dock）
        ========================================================================== */
-    .zoom-rail {
+    .zoom-dock {
       position: fixed;
       right: 10px;
       top: 52%;
@@ -491,21 +497,21 @@
       z-index: 38;
     }
 
-    .zoom-rail .btn-icon {
+    .zoom-dock .btn-icon {
       width: 34px;
       height: 34px;
       font-size: 16px;
       font-weight: 600;
     }
 
-    .zoom-rail-sep {
+    .zoom-dock-sep {
       width: 20px;
       height: 1px;
       background: var(--border-strong);
     }
 
     /* ==========================================================================
-       7. 底部唯一節點操作列（無任何背景色點，含 7 個 28px 節點色票）
+       7. 底部懸浮節點操作列（含 7 個 30px 節點色票）
        ========================================================================== */
     .bottom-dock {
       position: fixed;
@@ -537,7 +543,7 @@
     .dock-actions .btn {
       flex: 1;
       height: 34px;
-      padding: 0 6px;
+      padding: 0 5px;
       font-size: 12.5px;
     }
 
@@ -560,32 +566,33 @@
     .swatches {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
     }
 
     .swatch {
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
-      border: 2px solid rgba(15, 23, 42, 0.15);
+      border: 2px solid rgba(15, 23, 42, 0.14);
       cursor: pointer;
       padding: 0;
       flex-shrink: 0;
+      touch-action: manipulation;
       transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
 
     .swatch:hover {
-      transform: scale(1.12);
+      transform: scale(1.1);
     }
 
     .swatch.active {
       border-color: var(--text);
-      box-shadow: 0 0 0 2px var(--surface-solid), 0 0 0 4px var(--select-ring);
-      transform: scale(1.06);
+      box-shadow: 0 0 0 2px var(--surface-solid), 0 0 0 4px var(--text);
+      transform: scale(1.04);
     }
 
     /* ==========================================================================
-       8. Markdown 雙向編輯抽屜、彈窗與 Toast（強制 16px 輸入框防 iOS 縮放）
+       8. Markdown 雙向編輯抽屜、Modal 與 Toast（輸入框 16px 防 iOS 自動縮放）
        ========================================================================== */
     .drawer {
       position: fixed;
@@ -658,7 +665,7 @@
       border-top: 1px solid var(--border);
     }
 
-    .modal-backdrop {
+    .modal {
       position: fixed;
       inset: 0;
       background: rgba(15, 23, 42, 0.45);
@@ -671,7 +678,7 @@
       z-index: 100;
     }
 
-    .modal-backdrop.open {
+    .modal.open {
       display: flex;
     }
 
@@ -732,7 +739,7 @@
     .toast {
       position: fixed;
       left: 50%;
-      bottom: calc(116px + env(safe-area-inset-bottom));
+      bottom: calc(118px + env(safe-area-inset-bottom));
       transform: translateX(-50%) translateY(12px);
       display: inline-flex;
       align-items: center;
@@ -774,18 +781,18 @@
         padding: 0 4px;
       }
       .swatches {
-        gap: 7px;
+        gap: 6px;
       }
       .swatch {
-        width: 28px;
-        height: 28px;
+        width: 30px;
+        height: 30px;
       }
     }
   </style>
 </head>
 <body data-theme="white">
-  <!-- 無限互動畫布 -->
-  <div class="canvas-stage" id="canvas-stage">
+  <!-- 無限互動畫布（嚴格 Pointer Events 鎖定） -->
+  <div id="stage">
     <svg id="mindmap-svg" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <marker id="link-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -796,65 +803,65 @@
     </svg>
   </div>
 
-  <!-- 頂部兩排精簡工具列 -->
-  <header class="topbar">
+  <!-- 頂部兩排懸浮工具列 -->
+  <header class="topbar ui-layer">
     <!-- 第一排：心智圖管理 + 背景主題 -->
     <div class="toolbar-row">
       <select id="map-select" class="map-select" aria-label="切換心智圖"></select>
-      <button class="btn btn-icon" id="btn-new-map" title="新增心智圖">＋</button>
-      <button class="btn btn-icon" id="btn-rename-map" title="重新命名">✎</button>
-      <button class="btn btn-icon btn-danger" id="btn-delete-map" title="刪除此心智圖">🗑</button>
+      <button type="button" class="btn btn-icon" id="btn-new-map" title="新增心智圖">＋</button>
+      <button type="button" class="btn btn-icon" id="btn-rename-map" title="重新命名">✎</button>
+      <button type="button" class="btn btn-icon btn-danger" id="btn-delete-map" title="刪除此心智圖">🗑</button>
       <div class="sep"></div>
-      <button class="btn" id="btn-theme-menu" title="切換畫布背景主題">🎨 背景</button>
+      <button type="button" class="btn" id="btn-theme-menu" title="切換畫布背景主題">🎨 背景</button>
     </div>
 
     <!-- 第二排：復原/重做、版面、大綱、匯入/匯出 -->
     <div class="toolbar-row">
-      <button class="btn btn-icon" id="btn-undo" title="復原" disabled>↩</button>
-      <button class="btn btn-icon" id="btn-redo" title="重做" disabled>↪</button>
+      <button type="button" class="btn btn-icon" id="btn-undo" title="復原 (Ctrl/Cmd+Z)" disabled>↩</button>
+      <button type="button" class="btn btn-icon" id="btn-redo" title="重做 (Ctrl/Cmd+Shift+Z)" disabled>↪</button>
       <div class="sep"></div>
-      <button class="btn" id="btn-layout" title="切換版面">⇄ <span id="layout-label">左右平衡</span></button>
-      <button class="btn" id="btn-outline" title="大綱 / Markdown 編輯">大綱</button>
-      <button class="btn" id="btn-import" title="匯入 .json 或 .md">匯入</button>
-      <button class="btn btn-primary" id="btn-export-menu" title="匯出檔案與圖片">匯出</button>
+      <button type="button" class="btn" id="btn-layout" title="切換版面"><span id="layout-label">⇄ 左右平衡</span></button>
+      <button type="button" class="btn" id="btn-outline" title="大綱 / Markdown 編輯">大綱</button>
+      <button type="button" class="btn" id="btn-import" title="匯入 .json 或 .md">匯入</button>
+      <button type="button" class="btn btn-primary" id="btn-export-menu" title="匯出檔案與圖片">匯出</button>
       <input type="file" id="file-input" accept=".json,.md,.markdown,.txt" hidden />
     </div>
   </header>
 
-  <!-- 浮動選單：7 種畫布背景主題 -->
-  <div class="floating-menu" id="menu-theme"></div>
+  <!-- 懸浮選單：7 種畫布背景主題 -->
+  <div class="popover ui-layer" id="menu-theme"></div>
 
-  <!-- 浮動選單：匯出選項 -->
-  <div class="floating-menu" id="menu-export">
-    <button class="menu-item" id="btn-export-json">💾 Mindsea JSON (.json)</button>
-    <button class="menu-item" id="btn-export-md">📝 Markdown (.md)</button>
+  <!-- 懸浮選單：匯出選項 -->
+  <div class="popover ui-layer" id="menu-export">
+    <button type="button" class="menu-item" id="btn-export-json">💾 Mindsea JSON (.json)</button>
+    <button type="button" class="menu-item" id="btn-export-md">📝 Markdown (.md)</button>
     <div class="menu-div"></div>
-    <button class="menu-item" id="btn-export-png">🖼️ 高畫質圖片 (2x PNG)</button>
-    <button class="menu-item" id="btn-export-svg">📐 向量圖 (SVG)</button>
+    <button type="button" class="menu-item" id="btn-export-png">🖼️ 高畫質圖片 (2x PNG)</button>
+    <button type="button" class="menu-item" id="btn-export-svg">📐 向量圖 (SVG)</button>
   </div>
 
   <!-- 關聯線模式提示 -->
-  <div class="link-banner" id="link-banner">
+  <div class="link-banner ui-layer" id="link-banner">
     <span>🔗 請點擊目標節點建立關聯</span>
-    <button id="btn-cancel-link">取消</button>
+    <button type="button" id="btn-cancel-link">取消</button>
   </div>
 
-  <!-- 右側直立縮放懸浮鈕 -->
-  <div class="zoom-rail">
-    <button class="btn btn-icon" id="btn-zoom-in" title="放大">＋</button>
-    <button class="btn btn-icon" id="btn-zoom-out" title="縮小">－</button>
-    <div class="zoom-rail-sep"></div>
-    <button class="btn btn-icon" id="btn-fit" title="置中適合畫面">⌖</button>
+  <!-- 右側直立縮放懸浮控制 -->
+  <div class="zoom-dock ui-layer">
+    <button type="button" class="btn btn-icon" id="btn-zoom-in" title="放大">＋</button>
+    <button type="button" class="btn btn-icon" id="btn-zoom-out" title="縮小">－</button>
+    <div class="zoom-dock-sep"></div>
+    <button type="button" class="btn btn-icon" id="btn-fit" title="置中適合畫面">⌖</button>
   </div>
 
-  <!-- 底部唯一節點操作列（無任何畫布背景色點） -->
-  <div class="bottom-dock" id="bottom-dock">
+  <!-- 底部懸浮節點操作列 -->
+  <div class="bottom-dock ui-layer" id="bottom-dock">
     <div class="dock-actions">
-      <button class="btn" id="dock-add-child" title="新增子節點 (Tab)">＋ 子節點</button>
-      <button class="btn" id="dock-add-sibling" title="新增同層 (Enter)">＋ 同層</button>
-      <button class="btn" id="dock-edit" title="編輯文字 (Space)">✎ 編輯</button>
-      <button class="btn" id="dock-link" title="建立跨節點關聯線">🔗 關聯</button>
-      <button class="btn btn-danger-solid" id="dock-delete" title="刪除節點 (Del)">🗑 刪除</button>
+      <button type="button" class="btn" id="dock-add-child" title="新增子節點 (Tab)">＋ 子節點</button>
+      <button type="button" class="btn" id="dock-add-sibling" title="新增同層 (Enter)">＋ 同層</button>
+      <button type="button" class="btn" id="dock-edit" title="編輯文字 (Space)">✎ 編輯</button>
+      <button type="button" class="btn" id="dock-link" title="建立跨節點關聯線">🔗 關聯</button>
+      <button type="button" class="btn btn-danger-solid" id="dock-delete" title="刪除節點 (Del)">🗑 刪除</button>
     </div>
     <div class="dock-colors">
       <span class="dock-color-label">節點色</span>
@@ -863,10 +870,10 @@
   </div>
 
   <!-- 右側抽屜：雙向 Markdown 大綱編輯 -->
-  <aside class="drawer" id="drawer-md">
+  <aside class="drawer ui-layer" id="drawer-md">
     <div class="drawer-head">
       <h3>大綱 / Markdown 編輯</h3>
-      <button class="btn btn-icon" id="btn-close-md">✕</button>
+      <button type="button" class="btn btn-icon" id="btn-close-md">✕</button>
     </div>
     <div class="drawer-body">
       <div style="font-size:12.5px;color:var(--text-dim);">
@@ -875,48 +882,49 @@
       <textarea id="md-textarea" class="md-textarea" spellcheck="false"></textarea>
     </div>
     <div class="drawer-foot">
-      <button class="btn btn-outline" id="btn-copy-md">複製</button>
-      <button class="btn btn-primary" id="btn-apply-md">套用到心智圖</button>
+      <button type="button" class="btn btn-outline" id="btn-copy-md">複製</button>
+      <button type="button" class="btn btn-primary" id="btn-apply-md">套用到心智圖</button>
     </div>
   </aside>
 
-  <!-- 通用 Modal（節點編輯 / 新增 / 改名 / 刪除確認） -->
-  <div class="modal-backdrop" id="modal-backdrop">
+  <!-- 通用 Modal（節點編輯 / 新增 / 改名 / 搜尋 / 刪除確認） -->
+  <div class="modal ui-layer" id="modal-backdrop">
     <div class="modal-box" id="modal-box"></div>
   </div>
 
   <!-- Toast 通知（含一鍵復原按鈕） -->
-  <div class="toast" id="toast"></div>
+  <div class="toast ui-layer" id="toast"></div>
 
   <script>
     (function () {
       'use strict';
 
       /* ========================================================================
-         1. 常數、全新 localStorage key、7 種節點色、7 種畫布背景與 Mindsea v1 範例
+         1. 常數、相容 localStorage key、7 種節點色、7 種畫布背景與 Mindsea v1 範例
          ======================================================================== */
       var STORAGE_KEY = 'mindsea_v5_workspace';
       var FONT_FAMILY = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
       var SVG_NS = 'http://www.w3.org/2000/svg';
+      var UI_IGNORE_SELECTOR = '.ui-layer, .topbar, .bottom-dock, .zoom-dock, .popover, .drawer, .modal, .toast, button, input, select, textarea';
 
       var NODE_COLORS = [
         { hex: '#ff5c97', name: '玫瑰粉' },
         { hex: '#ff9b6e', name: '暖陽橘' },
-        { hex: '#f5c451', name: '奶油黃' },
+        { hex: '#ffd166', name: '奶油黃' },
         { hex: '#7fe3a4', name: '薄荷綠' },
         { hex: '#53d8ea', name: '晴空藍' },
-        { hex: '#6b9eff', name: '矢車菊藍' },
+        { hex: '#6ea8fe', name: '矢車菊藍' },
         { hex: '#ab8dff', name: '薰衣草紫' }
       ];
 
       var CANVAS_THEMES = [
-        { id: 'white',  name: '純淨白紙', swatch: '#ffffff', bg: '#ffffff', rootBg: '#1e293b', rootBorder: '#0f172a', rootText: '#ffffff', nodeBg: '#ffffff', nodeText: '#1e293b', selectRing: '#0284c7', l1Alpha: '22', linkColor: '#64748b' },
-        { id: 'paper',  name: '暖紙文青', swatch: '#faf6ef', bg: '#faf6ef', rootBg: '#3d342b', rootBorder: '#26201a', rootText: '#faf6ef', nodeBg: '#fffdf9', nodeText: '#3d342b', selectRing: '#b45309', l1Alpha: '24', linkColor: '#736557' },
-        { id: 'latte',  name: '奶油拿鐵', swatch: '#f4ebe0', bg: '#f4ebe0', rootBg: '#4a3525', rootBorder: '#2e2015', rootText: '#fdf8f2', nodeBg: '#fcf7f0', nodeText: '#3b2d22', selectRing: '#9a5b25', l1Alpha: '26', linkColor: '#755e4c' },
-        { id: 'forest', name: '清爽森系', swatch: '#edf7f1', bg: '#edf7f1', rootBg: '#163a28', rootBorder: '#0d2418', rootText: '#f0faf4', nodeBg: '#f9fdfa', nodeText: '#163a28', selectRing: '#0f766e', l1Alpha: '24', linkColor: '#46735b' },
-        { id: 'sky',    name: '霧藍晴空', swatch: '#edf4fc', bg: '#edf4fc', rootBg: '#172e4f', rootBorder: '#0e1d33', rootText: '#f2f7fd', nodeBg: '#fafcff', nodeText: '#172e4f', selectRing: '#2563eb', l1Alpha: '22', linkColor: '#4c6b94' },
-        { id: 'sakura', name: '櫻花粉霧', swatch: '#fdf2f6', bg: '#fdf2f6', rootBg: '#4a1d32', rootBorder: '#2e101e', rootText: '#fff5f8', nodeBg: '#fffafc', nodeText: '#4a1d32', selectRing: '#db2777', l1Alpha: '24', linkColor: '#8a506b' },
-        { id: 'dark',   name: '深夜專注', swatch: '#141821', bg: '#141821', rootBg: '#242c3d', rootBorder: '#64748b', rootText: '#f8fafc', nodeBg: '#1c2333', nodeText: '#f1f5f9', selectRing: '#38bdf8', l1Alpha: '2e', linkColor: '#94a3b8' }
+        { id: 'white',  name: '純淨白紙', swatch: '#ffffff', bg: '#ffffff', rootBg: '#ffd166', rootBorder: '#d97706', rootText: '#1e293b', nodeBg: '#ffffff', nodeText: '#1e293b', selectRing: '#0284c7', l1Alpha: '22', linkColor: '#64748b' },
+        { id: 'paper',  name: '暖紙文青', swatch: '#faf6ef', bg: '#faf6ef', rootBg: '#ffd166', rootBorder: '#b45309', rootText: '#3d342b', nodeBg: '#fffdf9', nodeText: '#3d342b', selectRing: '#b45309', l1Alpha: '24', linkColor: '#736557' },
+        { id: 'latte',  name: '奶油拿鐵', swatch: '#f4ebe0', bg: '#f4ebe0', rootBg: '#ffd166', rootBorder: '#9a5b25', rootText: '#3b2d22', nodeBg: '#fcf7f0', nodeText: '#3b2d22', selectRing: '#9a5b25', l1Alpha: '26', linkColor: '#755e4c' },
+        { id: 'forest', name: '清爽森系', swatch: '#edf7f1', bg: '#edf7f1', rootBg: '#ffd166', rootBorder: '#0f766e', rootText: '#163a28', nodeBg: '#f9fdfa', nodeText: '#163a28', selectRing: '#0f766e', l1Alpha: '24', linkColor: '#46735b' },
+        { id: 'sky',    name: '霧藍晴空', swatch: '#edf4fc', bg: '#edf4fc', rootBg: '#ffd166', rootBorder: '#2563eb', rootText: '#172e4f', nodeBg: '#fafcff', nodeText: '#172e4f', selectRing: '#2563eb', l1Alpha: '22', linkColor: '#4c6b94' },
+        { id: 'sakura', name: '櫻花粉霧', swatch: '#fdf2f6', bg: '#fdf2f6', rootBg: '#ffd166', rootBorder: '#db2777', rootText: '#4a1d32', nodeBg: '#fffafc', nodeText: '#4a1d32', selectRing: '#db2777', l1Alpha: '24', linkColor: '#8a506b' },
+        { id: 'dark',   name: '深夜專注', swatch: '#141821', bg: '#141821', rootBg: '#ffd166', rootBorder: '#f59e0b', rootText: '#0f172a', nodeBg: '#1c2333', nodeText: '#f1f5f9', selectRing: '#38bdf8', l1Alpha: '2e', linkColor: '#94a3b8' }
       ];
 
       var THEME_MAP = {};
@@ -932,7 +940,7 @@
         map: {
           root: 'bo21dkcc',
           nodes: {
-            bo21dkcc: { id: 'bo21dkcc', text: 'Trip to Taiwan', parent: null, kids: ['e3dj9oj4', 'x6t5u9ad', '1e5v7ktx', '3if4x4xo', 'pr2bu9ao'], x: 0, y: 0 },
+            bo21dkcc: { id: 'bo21dkcc', text: 'Trip to Taiwan', parent: null, kids: ['e3dj9oj4', 'x6t5u9ad', '1e5v7ktx', '3if4x4xo', 'pr2bu9ao'], x: 0, y: 0, color: '#ffd166' },
             e3dj9oj4: { id: 'e3dj9oj4', text: 'Food', parent: 'bo21dkcc', kids: ['vw4uc7xs', '80efh783', 'pq0epfxl'], x: 246, y: -84.5, color: '#ff5c97', side: 1 },
             vw4uc7xs: { id: 'vw4uc7xs', text: 'Night markets', parent: 'e3dj9oj4', kids: ['csztroca', 'so42pi45'], x: 390, y: -130.5 },
             csztroca: { id: 'csztroca', text: 'Stinky tofu: dare to try it?', parent: 'vw4uc7xs', kids: [], x: 592, y: -153.5 },
@@ -962,18 +970,46 @@
       };
 
       /* ========================================================================
-         2. 狀態管理與安全 localStorage 防呆存取
+         2. 狀態管理、手勢鎖定狀態機與安全 localStorage
          ======================================================================== */
       var store = { theme: 'white', layoutMode: 'balanced', activeId: '', maps: [] };
-      var view = { tx: 0, ty: 0, scale: 1 };
+      var view = { x: 0, y: 0, scale: 1 };
       var selectedNodeId = null;
       var linkingFromId = null;
-      var dragState = null;
       var undoStack = [];
       var redoStack = [];
-      var layoutCache = { visibleNodes: [], nodeBoxes: {}, bounds: { minX: -200, minY: -200, maxX: 200, maxY: 200, width: 400, height: 400 } };
+      var layoutCache = {
+        visibleNodes: [],
+        nodeBoxes: {},
+        bounds: { minX: -200, minY: -200, maxX: 200, maxY: 200, width: 400, height: 400 }
+      };
       var saveTimer = null;
       var toastTimer = null;
+
+      // 嚴格 Pointer-ID 鎖定手勢狀態
+      var activePointers = new Map();
+      var isPanning = false;
+      var panPointerId = null;
+      var panLastX = 0;
+      var panLastY = 0;
+      var pinchLastDist = 0;
+      var dragState = null; // { pointerId, nodeId, startX, startY, curX, curY, active, dropTargetId }
+      var lastTapInfo = { nodeId: null, time: 0 };
+
+      function cancelAllGestures() {
+        activePointers.clear();
+        isPanning = false;
+        panPointerId = null;
+        pinchLastDist = 0;
+        var svg = document.getElementById('mindmap-svg');
+        if (svg) svg.classList.remove('panning');
+        if (dragState && dragState.active) {
+          dragState = null;
+          render(false);
+        } else {
+          dragState = null;
+        }
+      }
 
       function genId() {
         return Math.random().toString(36).slice(2, 10);
@@ -981,6 +1017,15 @@
 
       function deepClone(obj) {
         return JSON.parse(JSON.stringify(obj));
+      }
+
+      function getContrastText(hex) {
+        if (!hex || hex.charAt(0) !== '#' || hex.length !== 7) return '#ffffff';
+        var r = parseInt(hex.slice(1, 3), 16);
+        var g = parseInt(hex.slice(3, 5), 16);
+        var b = parseInt(hex.slice(5, 7), 16);
+        var yiq = (r * 299 + g * 587 + b * 114) / 1000;
+        return yiq >= 165 ? '#1e293b' : '#ffffff';
       }
 
       function isValidDoc(doc) {
@@ -1033,7 +1078,7 @@
           } catch (err) {
             console.warn('localStorage 寫入失敗：', err);
           }
-        }, 200);
+        }, 180);
       }
 
       function getActiveEntry() {
@@ -1378,7 +1423,7 @@
       }
 
       /* ========================================================================
-         5. 純 SVG 繪製引擎（含 6px 觸控點擊容錯與拖曳重排）
+         5. 純 SVG 繪製引擎（完全由 #stage Pointer Events 統一處理互動）
          ======================================================================== */
       function svgEl(tag, attrs) {
         var el = document.createElementNS(SVG_NS, tag);
@@ -1447,219 +1492,142 @@
         }
         var links = Array.isArray(map.links) ? map.links : [];
         for (var li = 0; li < links.length; li++) {
-          (function (lnk, idx) {
-            if (!visibleIds[lnk.from] || !visibleIds[lnk.to]) return;
-            var aBox = layoutCache.nodeBoxes[lnk.from];
-            var bBox = layoutCache.nodeBoxes[lnk.to];
-            if (!aBox || !bBox) return;
-            var d = crossLinkPath(aBox, bBox);
+          var lnk = links[li];
+          if (!visibleIds[lnk.from] || !visibleIds[lnk.to]) continue;
+          var aBox = layoutCache.nodeBoxes[lnk.from];
+          var bBox = layoutCache.nodeBoxes[lnk.to];
+          if (!aBox || !bBox) continue;
+          var d = crossLinkPath(aBox, bBox);
 
-            var hit = svgEl('path', { d: d, fill: 'none', stroke: 'transparent', 'stroke-width': 16, class: 'mm-link-hit' });
-            hit.addEventListener('click', function (e) {
-              e.stopPropagation();
-              pushHistory();
-              map.links.splice(idx, 1);
-              scheduleSave();
-              render(false);
-              showToast('已刪除關聯線', { label: '復原', onClick: performUndo });
-            });
-
-            var vis = svgEl('path', {
-              d: d, fill: 'none', stroke: tokens.linkColor, 'stroke-width': 2,
-              'stroke-dasharray': '6 5', 'stroke-linecap': 'round', opacity: '0.8',
-              'marker-end': 'url(#link-arrow)',
-              style: 'color:' + tokens.linkColor + ';pointer-events:none;'
-            });
-            linksG.appendChild(hit);
-            linksG.appendChild(vis);
-          })(links[li], li);
+          linksG.appendChild(svgEl('path', {
+            d: d, fill: 'none', stroke: 'transparent', 'stroke-width': 16,
+            class: 'mm-link-hit', 'data-link-index': li
+          }));
+          linksG.appendChild(svgEl('path', {
+            d: d, fill: 'none', stroke: tokens.linkColor, 'stroke-width': 2,
+            'stroke-dasharray': '6 5', 'stroke-linecap': 'round', opacity: '0.8',
+            'marker-end': 'url(#link-arrow)',
+            style: 'color:' + tokens.linkColor + ';pointer-events:none;'
+          }));
         }
         viewport.appendChild(linksG);
 
         // 3. 節點卡片
         var nodesG = svgEl('g');
         for (var ni = 0; ni < layoutCache.visibleNodes.length; ni++) {
-          (function (box) {
-            var isRoot = box.depth === 0;
-            var isL1 = box.depth === 1;
-            var isSel = box.id === selectedNodeId;
-            var isDropTarget = dragState && dragState.active && dragState.dropTargetId === box.id;
+          var box = layoutCache.visibleNodes[ni];
+          var isRoot = box.depth === 0;
+          var isL1 = box.depth === 1;
+          var isSel = box.id === selectedNodeId;
+          var isDropTarget = dragState && dragState.active && dragState.dropTargetId === box.id;
 
-            var x = box.cx - box.w / 2;
-            var y = box.cy - box.h / 2;
-            var rx = isRoot ? 15 : (isL1 ? 12 : 9);
+          var x = box.cx - box.w / 2;
+          var y = box.cy - box.h / 2;
+          var rx = isRoot ? 15 : (isL1 ? 12 : 9);
 
-            var g = svgEl('g', {
-              class: 'mm-node',
-              'data-node-id': box.id,
-              transform: 'translate(' + x + ',' + y + ')'
-            });
+          var g = svgEl('g', {
+            class: 'mm-node',
+            'data-node-id': box.id,
+            transform: 'translate(' + x + ',' + y + ')'
+          });
 
-            if (isSel || isDropTarget) {
-              g.appendChild(svgEl('rect', {
-                x: -4, y: -4, width: box.w + 8, height: box.h + 8, rx: rx + 3,
-                fill: isDropTarget ? tokens.selectRing + '18' : 'none',
-                stroke: tokens.selectRing,
-                'stroke-width': isDropTarget ? 2.8 : 2.4,
-                'stroke-dasharray': isDropTarget ? '5 3' : 'none'
-              }));
-            }
-
-            var rootCustom = isRoot && box.color;
-            var fill = isRoot ? (rootCustom ? box.color : tokens.rootBg) : (isL1 ? box.color + tokens.l1Alpha : tokens.nodeBg);
-            var stroke = isRoot ? (rootCustom ? box.color : tokens.rootBorder) : box.color;
-            var strokeW = isRoot ? 2 : (isL1 ? 1.8 : 1.4);
-
+          if (isSel || isDropTarget) {
             g.appendChild(svgEl('rect', {
-              x: 0, y: 0, width: box.w, height: box.h, rx: rx,
-              fill: fill, stroke: stroke, 'stroke-width': strokeW
+              x: -4, y: -4, width: box.w + 8, height: box.h + 8, rx: rx + 3,
+              fill: isDropTarget ? tokens.selectRing + '18' : 'none',
+              stroke: tokens.selectRing,
+              'stroke-width': isDropTarget ? 2.8 : 2.4,
+              'stroke-dasharray': isDropTarget ? '5 3' : 'none'
             }));
+          }
 
-            var textEl = svgEl('text', {
-              fill: isRoot ? (rootCustom ? '#ffffff' : tokens.rootText) : tokens.nodeText,
-              'font-family': FONT_FAMILY,
-              'font-size': box.fontSize,
-              'font-weight': box.fontWeight,
-              'dominant-baseline': 'central'
+          var rootCustom = isRoot && box.color;
+          var fill = isRoot ? (rootCustom ? box.color : tokens.rootBg) : (isL1 ? box.color + tokens.l1Alpha : tokens.nodeBg);
+          var stroke = isRoot ? (rootCustom ? box.color : tokens.rootBorder) : box.color;
+          var strokeW = isRoot ? 2 : (isL1 ? 1.8 : 1.4);
+          var textFill = isRoot ? (rootCustom ? getContrastText(box.color) : tokens.rootText) : tokens.nodeText;
+
+          g.appendChild(svgEl('rect', {
+            x: 0, y: 0, width: box.w, height: box.h, rx: rx,
+            fill: fill, stroke: stroke, 'stroke-width': strokeW
+          }));
+
+          var textEl = svgEl('text', {
+            fill: textFill,
+            'font-family': FONT_FAMILY,
+            'font-size': box.fontSize,
+            'font-weight': box.fontWeight,
+            'dominant-baseline': 'central'
+          });
+          var totalTH = box.lines.length * box.lineHeight;
+          var startY = (box.h - totalTH) / 2 + box.lineHeight / 2;
+          for (var li2 = 0; li2 < box.lines.length; li2++) {
+            var tspan = svgEl('tspan', {
+              x: isRoot ? box.w / 2 : box.padX,
+              y: startY + li2 * box.lineHeight,
+              'text-anchor': isRoot ? 'middle' : 'start'
             });
-            var totalTH = box.lines.length * box.lineHeight;
-            var startY = (box.h - totalTH) / 2 + box.lineHeight / 2;
-            for (var li2 = 0; li2 < box.lines.length; li2++) {
-              var tspan = svgEl('tspan', {
-                x: isRoot ? box.w / 2 : box.padX,
-                y: startY + li2 * box.lineHeight,
-                'text-anchor': isRoot ? 'middle' : 'start'
-              });
-              tspan.textContent = box.lines[li2];
-              textEl.appendChild(tspan);
-            }
-            g.appendChild(textEl);
+            tspan.textContent = box.lines[li2];
+            textEl.appendChild(tspan);
+          }
+          g.appendChild(textEl);
 
-            // 展開 / 收合膠囊
-            if (!isRoot && box.validKids.length > 0) {
-              var bx = box.side === 1 ? box.w + 14 : -14;
-              var by = box.h / 2;
-              var bw = box.isCollapsed ? (box.descCount > 9 ? 28 : 24) : 20;
-              var bh = 20;
-              var badgeG = svgEl('g', {
-                class: 'mm-collapse-btn',
-                transform: 'translate(' + bx + ',' + by + ')'
-              });
-              badgeG.appendChild(svgEl('rect', {
-                x: -bw / 2, y: -bh / 2, width: bw, height: bh, rx: bh / 2,
-                fill: box.isCollapsed ? box.color : tokens.nodeBg,
-                stroke: box.color, 'stroke-width': 1.6
-              }));
-              var bt = svgEl('text', {
-                x: 0, y: 0.5, 'text-anchor': 'middle', 'dominant-baseline': 'central',
-                'font-family': FONT_FAMILY, 'font-size': box.isCollapsed ? 11.5 : 14, 'font-weight': '700',
-                fill: box.isCollapsed ? '#0f172a' : box.color
-              });
-              bt.textContent = box.isCollapsed ? String(box.descCount) : '−';
-              badgeG.appendChild(bt);
-
-              badgeG.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-              badgeG.addEventListener('click', function (e) {
-                e.stopPropagation();
-                toggleCollapse(box.id);
-              });
-              g.appendChild(badgeG);
-            }
-
-            // 選取非根節點時，右上角顯示紅色「×」快速刪除圓鈕
-            if (!isRoot && isSel) {
-              var delG = svgEl('g', {
-                class: 'mm-quick-del',
-                transform: 'translate(' + box.w + ', 0)'
-              });
-              delG.appendChild(svgEl('circle', {
-                cx: 0, cy: 0, r: 10.5,
-                fill: '#e11d48', stroke: tokens.bg, 'stroke-width': 2
-              }));
-              var dt = svgEl('text', {
-                x: 0, y: 0.5, 'text-anchor': 'middle', 'dominant-baseline': 'central',
-                fill: '#ffffff', 'font-family': FONT_FAMILY, 'font-size': 13.5, 'font-weight': '700'
-              });
-              dt.textContent = '×';
-              delG.appendChild(dt);
-
-              delG.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-              delG.addEventListener('click', function (e) {
-                e.stopPropagation();
-                selectedNodeId = box.id;
-                deleteSelectedNode();
-              });
-              g.appendChild(delG);
-            }
-
-            // 節點觸控與滑鼠點擊（6px 移動容錯，確保 iPhone 輕點精準選取）
-            var tapStartX = 0, tapStartY = 0;
-            g.addEventListener('touchstart', function (e) {
-              if (e.touches.length === 1) {
-                tapStartX = e.touches[0].clientX;
-                tapStartY = e.touches[0].clientY;
-              }
-            }, { passive: true });
-
-            g.addEventListener('touchend', function (e) {
-              if (e.changedTouches.length === 1) {
-                var dx = Math.abs(e.changedTouches[0].clientX - tapStartX);
-                var dy = Math.abs(e.changedTouches[0].clientY - tapStartY);
-                if (dx <= 6 && dy <= 6) {
-                  e.stopPropagation();
-                  if (linkingFromId) {
-                    completeLink(box.id);
-                  } else {
-                    selectNode(box.id);
-                  }
-                }
-              }
+          // 展開 / 收合膠囊
+          if (!isRoot && box.validKids.length > 0) {
+            var bx = box.side === 1 ? box.w + 14 : -14;
+            var by = box.h / 2;
+            var bw = box.isCollapsed ? (box.descCount > 9 ? 28 : 24) : 20;
+            var bh = 20;
+            var badgeG = svgEl('g', {
+              class: 'mm-collapse-btn',
+              'data-collapse-id': box.id,
+              transform: 'translate(' + bx + ',' + by + ')'
             });
-
-            g.addEventListener('mousedown', function (e) {
-              if (e.button !== 0) return;
-              e.stopPropagation();
-              closeAllMenus();
-              if (linkingFromId) {
-                completeLink(box.id);
-                return;
-              }
-              if (!isRoot) {
-                dragState = {
-                  nodeId: box.id,
-                  startX: e.clientX,
-                  startY: e.clientY,
-                  curX: e.clientX,
-                  curY: e.clientY,
-                  active: false,
-                  dropTargetId: null
-                };
-              }
+            badgeG.appendChild(svgEl('rect', {
+              x: -bw / 2, y: -bh / 2, width: bw, height: bh, rx: bh / 2,
+              fill: box.isCollapsed ? box.color : tokens.nodeBg,
+              stroke: box.color, 'stroke-width': 1.6
+            }));
+            var bt = svgEl('text', {
+              x: 0, y: 0.5, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+              'font-family': FONT_FAMILY, 'font-size': box.isCollapsed ? 11.5 : 14, 'font-weight': '700',
+              fill: box.isCollapsed ? '#0f172a' : box.color
             });
+            bt.textContent = box.isCollapsed ? String(box.descCount) : '−';
+            badgeG.appendChild(bt);
+            g.appendChild(badgeG);
+          }
 
-            g.addEventListener('click', function (e) {
-              e.stopPropagation();
-              if (linkingFromId) return;
-              selectNode(box.id);
+          // 選取非根節點時，右上角顯示紅色「×」快速刪除圓鈕
+          if (!isRoot && isSel) {
+            var delG = svgEl('g', {
+              class: 'mm-quick-del',
+              'data-delete-id': box.id,
+              transform: 'translate(' + box.w + ', 0)'
             });
-
-            g.addEventListener('dblclick', function (e) {
-              e.stopPropagation();
-              if (linkingFromId) return;
-              openNodeEditModal(box.id);
+            delG.appendChild(svgEl('circle', {
+              cx: 0, cy: 0, r: 10.5,
+              fill: '#e11d48', stroke: tokens.bg, 'stroke-width': 2
+            }));
+            var dt = svgEl('text', {
+              x: 0, y: 0.5, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+              fill: '#ffffff', 'font-family': FONT_FAMILY, 'font-size': 13.5, 'font-weight': '700'
             });
+            dt.textContent = '×';
+            delG.appendChild(dt);
+            g.appendChild(delG);
+          }
 
-            nodesG.appendChild(g);
-          })(layoutCache.visibleNodes[ni]);
+          nodesG.appendChild(g);
         }
         viewport.appendChild(nodesG);
 
-        // 4. 電腦端拖曳預覽框
+        // 4. 節點拖曳預覽框
         if (dragState && dragState.active) {
           var dBox = layoutCache.nodeBoxes[dragState.nodeId];
           if (dBox) {
-            var wx = (dragState.curX - view.tx) / view.scale;
-            var wy = (dragState.curY - view.ty) / view.scale;
+            var wx = (dragState.curX - view.x) / view.scale;
+            var wy = (dragState.curY - view.y) / view.scale;
             viewport.appendChild(svgEl('rect', {
               x: wx - dBox.w / 2, y: wy - dBox.h / 2,
               width: dBox.w, height: dBox.h, rx: 10,
@@ -1677,43 +1645,43 @@
       }
 
       /* ========================================================================
-         6. 視角平移與縮放
+         6. 視角平移與縮放（唯讀於顏色變更，絕不自動跳動）
          ======================================================================== */
       function applyTransform() {
         var vp = document.getElementById('viewport-g');
-        if (vp) vp.setAttribute('transform', 'translate(' + view.tx + ',' + view.ty + ') scale(' + view.scale + ')');
-        var stage = document.getElementById('canvas-stage');
+        if (vp) vp.setAttribute('transform', 'translate(' + view.x + ',' + view.y + ') scale(' + view.scale + ')');
+        var stage = document.getElementById('stage');
         if (stage) {
           var grid = Math.max(10, 24 * view.scale);
           stage.style.backgroundSize = grid + 'px ' + grid + 'px';
-          stage.style.backgroundPosition = view.tx + 'px ' + view.ty + 'px';
+          stage.style.backgroundPosition = view.x + 'px ' + view.y + 'px';
         }
       }
 
       function fitView() {
-        var stage = document.getElementById('canvas-stage');
+        var stage = document.getElementById('stage');
         if (!stage) return;
         var cw = stage.clientWidth || window.innerWidth;
         var ch = stage.clientHeight || window.innerHeight;
         var b = layoutCache.bounds;
-        var topPad = 110;
-        var bottomPad = 130;
+        var topPad = 112;
+        var bottomPad = 136;
         var sidePad = 36;
         var availW = Math.max(120, cw - sidePad * 2);
         var availH = Math.max(120, ch - topPad - bottomPad);
         var sx = availW / b.width;
         var sy = availH / b.height;
         view.scale = Math.max(0.25, Math.min(1.05, Math.min(sx, sy)));
-        view.tx = (cw - b.width * view.scale) / 2 - b.minX * view.scale;
-        view.ty = topPad + (availH - b.height * view.scale) / 2 - b.minY * view.scale;
+        view.x = (cw - b.width * view.scale) / 2 - b.minX * view.scale;
+        view.y = topPad + (availH - b.height * view.scale) / 2 - b.minY * view.scale;
         applyTransform();
       }
 
       function zoomAt(px, py, factor) {
         var next = Math.max(0.22, Math.min(2.6, view.scale * factor));
         var ratio = next / view.scale;
-        view.tx = px - (px - view.tx) * ratio;
-        view.ty = py - (py - view.ty) * ratio;
+        view.x = px - (px - view.x) * ratio;
+        view.y = py - (py - view.y) * ratio;
         view.scale = next;
         applyTransform();
       }
@@ -1833,7 +1801,8 @@
         render(false);
       }
 
-      function setNodeColor(nodeId, hex) {
+      // 嚴格保持相機位置不變的節點換色函式
+      function applyNodeColor(nodeId, hex) {
         var map = getActiveMap();
         var targetId = (nodeId && map.nodes[nodeId]) ? nodeId : map.root;
         var node = map.nodes[targetId];
@@ -1880,18 +1849,26 @@
         if (!fromId || !toId || fromId === toId) return;
         var map = getActiveMap();
         map.links = map.links || [];
-        var exists = map.links.some(function (l) {
-          return (l.from === fromId && l.to === toId) || (l.from === toId && l.to === fromId);
-        });
-        if (exists) {
-          showToast('這兩個節點之間已有關聯線');
-          return;
+        var existsIdx = -1;
+        for (var i = 0; i < map.links.length; i++) {
+          var l = map.links[i];
+          if ((l.from === fromId && l.to === toId) || (l.from === toId && l.to === fromId)) {
+            existsIdx = i;
+            break;
+          }
         }
         pushHistory();
-        map.links.push({ from: fromId, to: toId });
-        scheduleSave();
-        render(false);
-        showToast('已建立關聯線（點虛線可刪除）');
+        if (existsIdx >= 0) {
+          map.links.splice(existsIdx, 1);
+          scheduleSave();
+          render(false);
+          showToast('已移除關聯線', { label: '復原', onClick: performUndo });
+        } else {
+          map.links.push({ from: fromId, to: toId });
+          scheduleSave();
+          render(false);
+          showToast('已建立關聯線（點虛線可刪除）');
+        }
       }
 
       function openNodeEditModal(nodeId) {
@@ -1917,6 +1894,50 @@
                 }
                 scheduleSave();
                 render(false);
+              }
+            }
+          ]
+        });
+      }
+
+      function openSearchModal() {
+        openModal({
+          title: '搜尋節點',
+          desc: '輸入關鍵字快速定位節點：',
+          inputVal: '',
+          buttons: [
+            { label: '取消' },
+            {
+              label: '搜尋',
+              cls: 'btn-primary',
+              onClick: function (val) {
+                var kw = String(val || '').trim().toLowerCase();
+                if (!kw) return;
+                var map = getActiveMap();
+                var keys = Object.keys(map.nodes);
+                for (var i = 0; i < keys.length; i++) {
+                  var n = map.nodes[keys[i]];
+                  if (n && String(n.text || '').toLowerCase().indexOf(kw) >= 0) {
+                    // 展開其所有祖先
+                    var cur = n;
+                    while (cur && cur.parent && map.nodes[cur.parent]) {
+                      map.nodes[cur.parent].collapsed = false;
+                      cur = map.nodes[cur.parent];
+                    }
+                    selectedNodeId = n.id;
+                    render(false);
+                    var box = layoutCache.nodeBoxes[n.id];
+                    if (box) {
+                      var stage = document.getElementById('stage');
+                      view.x = (stage.clientWidth || window.innerWidth) / 2 - box.cx * view.scale;
+                      view.y = (stage.clientHeight || window.innerHeight) / 2 - box.cy * view.scale;
+                      applyTransform();
+                    }
+                    showToast('已定位至「' + n.text + '」');
+                    return;
+                  }
+                }
+                showToast('找不到符合的節點');
               }
             }
           ]
@@ -1975,7 +1996,7 @@
           ? items.shift().text
           : (fallbackName || '新心智圖');
 
-        nodes[rootId] = { id: rootId, text: rootText, parent: null, kids: [], x: 0, y: 0 };
+        nodes[rootId] = { id: rootId, text: rootText, parent: null, kids: [], x: 0, y: 0, color: '#ffd166' };
         var stack = [{ id: rootId, key: -1 }];
 
         for (var j = 0; j < items.length; j++) {
@@ -2063,7 +2084,7 @@
           var fill = isRoot ? (rootCustom ? box.color : tokens.rootBg) : (isL1 ? box.color + tokens.l1Alpha : tokens.nodeBg);
           var stroke = isRoot ? (rootCustom ? box.color : tokens.rootBorder) : box.color;
           var strokeW = isRoot ? 2 : (isL1 ? 1.8 : 1.4);
-          var textColor = isRoot ? (rootCustom ? '#ffffff' : tokens.rootText) : tokens.nodeText;
+          var textColor = isRoot ? (rootCustom ? getContrastText(box.color) : tokens.rootText) : tokens.nodeText;
 
           out.push('<g transform="translate(' + x + ',' + y + ')">');
           out.push('<rect width="' + box.w + '" height="' + box.h + '" rx="' + rx + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + strokeW + '"/>');
@@ -2193,7 +2214,7 @@
       }
 
       /* ========================================================================
-         10. UI 更新、浮動選單定位、Modal 與 Toast
+         10. UI 更新、懸浮選單定位、Modal 與 Toast
          ======================================================================== */
       function syncMapSelect() {
         var sel = document.getElementById('map-select');
@@ -2213,6 +2234,7 @@
         store.activeId = id;
         selectedNodeId = getActiveMap().root;
         cancelLinking();
+        cancelAllGestures();
         undoStack = [];
         redoStack = [];
         updateHistoryButtons();
@@ -2248,7 +2270,7 @@
       }
 
       function applyLayoutUI() {
-        document.getElementById('layout-label').textContent = store.layoutMode === 'right' ? '向右展開' : '左右平衡';
+        document.getElementById('layout-label').textContent = store.layoutMode === 'right' ? '→ 向右展開' : '⇄ 左右平衡';
       }
 
       function closeAllMenus() {
@@ -2264,13 +2286,14 @@
 
         menu.classList.add('open');
         var rect = anchorEl.getBoundingClientRect();
-        var mw = menu.offsetWidth || 185;
+        var mw = menu.offsetWidth || 188;
         var left = Math.min(window.innerWidth - mw - 10, Math.max(10, rect.right - mw));
         menu.style.left = left + 'px';
         menu.style.top = (rect.bottom + 6) + 'px';
       }
 
       function openModal(opts) {
+        cancelAllGestures();
         var backdrop = document.getElementById('modal-backdrop');
         var box = document.getElementById('modal-box');
         box.innerHTML = '';
@@ -2306,6 +2329,7 @@
         for (var i = 0; i < btns.length; i++) {
           (function (cfg) {
             var b = document.createElement('button');
+            b.type = 'button';
             b.className = 'btn ' + (cfg.cls || 'btn-outline');
             b.textContent = cfg.label;
             b.addEventListener('click', function () {
@@ -2343,6 +2367,7 @@
 
         if (action && action.label && action.onClick) {
           var btn = document.createElement('button');
+          btn.type = 'button';
           btn.className = 'toast-btn';
           btn.textContent = action.label;
           btn.addEventListener('click', function () {
@@ -2361,42 +2386,142 @@
       }
 
       /* ========================================================================
-         11. 畫布手勢（滑鼠平移、滾輪縮放、手機單指平移與雙指捏合縮放）
+         11. 嚴格 Pointer-ID 鎖定畫布手勢引擎（零 touch/mouse 混用）
          ======================================================================== */
-      function initCanvasEvents() {
+      function initStagePointerEngine() {
+        var stage = document.getElementById('stage');
         var svg = document.getElementById('mindmap-svg');
-        var panning = false;
-        var panX = 0, panY = 0;
 
-        svg.addEventListener('wheel', function (e) {
+        // 滾輪縮放（桌機）
+        stage.addEventListener('wheel', function (e) {
           e.preventDefault();
-          var rect = svg.getBoundingClientRect();
+          var rect = stage.getBoundingClientRect();
           zoomAt(e.clientX - rect.left, e.clientY - rect.top, e.deltaY < 0 ? 1.1 : 0.91);
         }, { passive: false });
 
-        svg.addEventListener('mousedown', function (e) {
-          if (e.button !== 0) return;
+        stage.addEventListener('pointerdown', function (e) {
+          // 僅處理主按鍵（滑鼠左鍵或觸控）
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+          // 嚴格檢查：若點擊來源在任何 UI 覆蓋層內，直接忽略
+          if (e.target && e.target.closest && e.target.closest(UI_IGNORE_SELECTOR)) {
+            return;
+          }
+
           closeAllMenus();
-          panning = true;
-          panX = e.clientX - view.tx;
-          panY = e.clientY - view.ty;
-          svg.classList.add('panning');
+
+          // 1. 檢查是否點到收合膠囊
+          var collapseEl = e.target && e.target.closest ? e.target.closest('.mm-collapse-btn') : null;
+          if (collapseEl) {
+            e.stopPropagation();
+            toggleCollapse(collapseEl.getAttribute('data-collapse-id'));
+            return;
+          }
+
+          // 2. 檢查是否點到快速刪除圓鈕
+          var delEl = e.target && e.target.closest ? e.target.closest('.mm-quick-del') : null;
+          if (delEl) {
+            e.stopPropagation();
+            selectedNodeId = delEl.getAttribute('data-delete-id');
+            deleteSelectedNode();
+            return;
+          }
+
+          // 3. 檢查是否點到關聯線
+          var linkEl = e.target && e.target.closest ? e.target.closest('.mm-link-hit') : null;
+          if (linkEl) {
+            e.stopPropagation();
+            var idx = parseInt(linkEl.getAttribute('data-link-index'), 10);
+            var map = getActiveMap();
+            if (!isNaN(idx) && Array.isArray(map.links) && map.links[idx]) {
+              pushHistory();
+              map.links.splice(idx, 1);
+              scheduleSave();
+              render(false);
+              showToast('已刪除關聯線', { label: '復原', onClick: performUndo });
+            }
+            return;
+          }
+
+          // 4. 記錄此合法畫布指標
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY });
+          try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+
+          // 雙指捏合縮放
+          if (activePointers.size === 2) {
+            isPanning = false;
+            panPointerId = null;
+            dragState = null;
+            svg.classList.remove('panning');
+            var pts = Array.from(activePointers.values());
+            pinchLastDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            return;
+          }
+
+          // 單指：判斷是否點在節點上
+          var nodeEl = e.target && e.target.closest ? e.target.closest('.mm-node') : null;
+          if (nodeEl) {
+            var nodeId = nodeEl.getAttribute('data-node-id');
+            if (linkingFromId) {
+              activePointers.delete(e.pointerId);
+              completeLink(nodeId);
+              return;
+            }
+            var isRoot = nodeId === getActiveMap().root;
+            dragState = {
+              pointerId: e.pointerId,
+              nodeId: nodeId,
+              isRoot: isRoot,
+              startX: e.clientX,
+              startY: e.clientY,
+              curX: e.clientX,
+              curY: e.clientY,
+              active: false,
+              dropTargetId: null
+            };
+          } else {
+            // 點在空白畫布：開始平移
+            if (linkingFromId) cancelLinking();
+            isPanning = true;
+            panPointerId = e.pointerId;
+            panLastX = e.clientX;
+            panLastY = e.clientY;
+            svg.classList.add('panning');
+          }
         });
 
-        svg.addEventListener('click', function () {
-          closeAllMenus();
-          if (linkingFromId) cancelLinking();
-        });
+        stage.addEventListener('pointermove', function (e) {
+          // 核心防線：若不是從 #stage 合法起始的 pointerId，立刻 return
+          if (!activePointers.has(e.pointerId)) return;
 
-        window.addEventListener('mousemove', function (e) {
-          if (dragState) {
-            var dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
-            if (!dragState.active && dist > 6) dragState.active = true;
+          var prev = activePointers.get(e.pointerId);
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, startX: prev.startX, startY: prev.startY });
+
+          // 雙指捏合縮放
+          if (activePointers.size === 2) {
+            var pts = Array.from(activePointers.values());
+            var dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            if (pinchLastDist > 0 && dist > 0) {
+              var rect = stage.getBoundingClientRect();
+              var cx = (pts[0].x + pts[1].x) / 2 - rect.left;
+              var cy = (pts[0].y + pts[1].y) / 2 - rect.top;
+              zoomAt(cx, cy, dist / pinchLastDist);
+            }
+            pinchLastDist = dist;
+            return;
+          }
+
+          // 單指拖曳節點（超過 12px 門檻才啟動重排）
+          if (dragState && dragState.pointerId === e.pointerId) {
+            var moved = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+            if (!dragState.isRoot && !dragState.active && moved > 12) {
+              dragState.active = true;
+            }
             if (dragState.active) {
               dragState.curX = e.clientX;
               dragState.curY = e.clientY;
-              var wx = (e.clientX - view.tx) / view.scale;
-              var wy = (e.clientY - view.ty) / view.scale;
+              var wx = (e.clientX - view.x) / view.scale;
+              var wy = (e.clientY - view.y) / view.scale;
               var map = getActiveMap();
               var hitId = null;
               for (var i = 0; i < layoutCache.visibleNodes.length; i++) {
@@ -2412,17 +2537,30 @@
             }
             return;
           }
-          if (!panning) return;
-          view.tx = e.clientX - panX;
-          view.ty = e.clientY - panY;
-          applyTransform();
+
+          // 單指平移畫布
+          if (isPanning && panPointerId === e.pointerId) {
+            var dx = e.clientX - panLastX;
+            var dy = e.clientY - panLastY;
+            panLastX = e.clientX;
+            panLastY = e.clientY;
+            view.x += dx;
+            view.y += dy;
+            applyTransform();
+          }
         });
 
-        window.addEventListener('mouseup', function (e) {
-          if (dragState) {
+        function finishPointer(e, isCancel) {
+          if (!activePointers.has(e.pointerId)) return;
+          activePointers.delete(e.pointerId);
+          try { stage.releasePointerCapture(e.pointerId); } catch (err) {}
+
+          if (dragState && dragState.pointerId === e.pointerId) {
             var ds = dragState;
             dragState = null;
-            if (ds.active) {
+
+            if (!isCancel && ds.active) {
+              // 完成節點拖曳重排
               var map = getActiveMap();
               var dragged = map.nodes[ds.nodeId];
               if (dragged) {
@@ -2438,14 +2576,14 @@
                   if (newP.collapsed) newP.collapsed = false;
                   dragged.parent = ds.dropTargetId;
                   if (ds.dropTargetId === map.root) {
-                    var wx = (e.clientX - view.tx) / view.scale;
+                    var wx = (e.clientX - view.x) / view.scale;
                     dragged.side = wx < 0 ? -1 : 1;
                     if (!dragged.color) dragged.color = NODE_COLORS[newP.kids.length % NODE_COLORS.length].hex;
                   }
                   scheduleSave();
                   showToast('已移動節點層級', { label: '復原', onClick: performUndo });
                 } else if (dragged.parent === map.root && store.layoutMode === 'balanced') {
-                  var wx2 = (e.clientX - view.tx) / view.scale;
+                  var wx2 = (e.clientX - view.x) / view.scale;
                   var nextSide = wx2 < 0 ? -1 : 1;
                   if (nextSide !== dragged.side) {
                     pushHistory();
@@ -2455,60 +2593,45 @@
                 }
               }
               render(false);
+            } else if (!isCancel && !ds.active) {
+              // 輕點節點：選取或雙擊編輯
+              var now = Date.now();
+              if (lastTapInfo.nodeId === ds.nodeId && (now - lastTapInfo.time) < 340) {
+                lastTapInfo = { nodeId: null, time: 0 };
+                selectNode(ds.nodeId);
+                openNodeEditModal(ds.nodeId);
+              } else {
+                lastTapInfo = { nodeId: ds.nodeId, time: now };
+                selectNode(ds.nodeId);
+              }
+            } else {
+              render(false);
             }
-            return;
           }
-          if (panning) {
-            panning = false;
+
+          if (panPointerId === e.pointerId) {
+            isPanning = false;
+            panPointerId = null;
             svg.classList.remove('panning');
           }
-        });
 
-        // 手機單指平移與雙指捏合縮放
-        var lastPinchDist = 0;
-        svg.addEventListener('touchstart', function (e) {
-          closeAllMenus();
-          if (e.touches.length === 1) {
-            panning = true;
-            panX = e.touches[0].clientX - view.tx;
-            panY = e.touches[0].clientY - view.ty;
-          } else if (e.touches.length === 2) {
-            panning = false;
-            lastPinchDist = Math.hypot(
-              e.touches[0].clientX - e.touches[1].clientX,
-              e.touches[0].clientY - e.touches[1].clientY
-            );
+          if (activePointers.size < 2) {
+            pinchLastDist = 0;
           }
-        }, { passive: true });
+        }
 
-        svg.addEventListener('touchmove', function (e) {
-          if (e.touches.length === 1 && panning) {
-            e.preventDefault();
-            view.tx = e.touches[0].clientX - panX;
-            view.ty = e.touches[0].clientY - panY;
-            applyTransform();
-          } else if (e.touches.length === 2) {
-            e.preventDefault();
-            var d = Math.hypot(
-              e.touches[0].clientX - e.touches[1].clientX,
-              e.touches[0].clientY - e.touches[1].clientY
-            );
-            var rect = svg.getBoundingClientRect();
-            var cx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
-            var cy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
-            if (lastPinchDist > 0) zoomAt(cx, cy, d / lastPinchDist);
-            lastPinchDist = d;
-          }
-        }, { passive: false });
+        stage.addEventListener('pointerup', function (e) { finishPointer(e, false); });
+        stage.addEventListener('pointercancel', function (e) { finishPointer(e, true); });
+        stage.addEventListener('lostpointercapture', function (e) { finishPointer(e, true); });
 
-        svg.addEventListener('touchend', function () {
-          panning = false;
-          lastPinchDist = 0;
+        window.addEventListener('blur', cancelAllGestures);
+        document.addEventListener('visibilitychange', function () {
+          if (document.hidden) cancelAllGestures();
         });
       }
 
       /* ========================================================================
-         12. 鍵盤快捷鍵與所有按鈕綁定
+         12. 鍵盤快捷鍵與完整 UI 事件隔離
          ======================================================================== */
       function initKeyboard() {
         window.addEventListener('keydown', function (e) {
@@ -2523,6 +2646,11 @@
           }
           if (isTyping) return;
 
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
+            e.preventDefault();
+            openSearchModal();
+            return;
+          }
           if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
             e.preventDefault();
             if (e.shiftKey) performRedo();
@@ -2550,7 +2678,22 @@
         });
       }
 
+      function isolateUIOverlays() {
+        var overlays = document.querySelectorAll('.topbar, .bottom-dock, .zoom-dock, .popover, .drawer, .modal, .toast');
+        var stopAndCancel = function (e) {
+          e.stopPropagation();
+          cancelAllGestures();
+        };
+        for (var i = 0; i < overlays.length; i++) {
+          overlays[i].addEventListener('pointerdown', stopAndCancel);
+          overlays[i].addEventListener('touchstart', stopAndCancel, { passive: true });
+          overlays[i].addEventListener('mousedown', stopAndCancel);
+        }
+      }
+
       function initUI() {
+        isolateUIOverlays();
+
         // 心智圖管理
         document.getElementById('map-select').addEventListener('change', function (e) {
           switchMap(e.target.value);
@@ -2629,11 +2772,12 @@
           });
         });
 
-        // 7 種畫布背景主題選單（僅在頂部 🎨 背景 中）
+        // 7 種畫布背景主題選單
         var menuTheme = document.getElementById('menu-theme');
         for (var i = 0; i < CANVAS_THEMES.length; i++) {
           (function (t) {
             var item = document.createElement('button');
+            item.type = 'button';
             item.className = 'menu-item';
             item.setAttribute('data-theme-id', t.id);
             item.innerHTML = '<span class="theme-dot-preview" style="background:' + t.swatch + '"></span><span>' + t.name + '</span>';
@@ -2714,22 +2858,18 @@
 
         document.getElementById('btn-cancel-link').addEventListener('click', cancelLinking);
 
-        // 右側縮放懸浮鈕
+        // 右側縮放懸浮控制
         document.getElementById('btn-zoom-in').addEventListener('click', function () {
-          var s = document.getElementById('canvas-stage');
+          var s = document.getElementById('stage');
           zoomAt((s.clientWidth || window.innerWidth) / 2, (s.clientHeight || window.innerHeight) / 2, 1.18);
         });
         document.getElementById('btn-zoom-out').addEventListener('click', function () {
-          var s = document.getElementById('canvas-stage');
+          var s = document.getElementById('stage');
           zoomAt((s.clientWidth || window.innerWidth) / 2, (s.clientHeight || window.innerHeight) / 2, 0.85);
         });
         document.getElementById('btn-fit').addEventListener('click', fitView);
 
-        // 底部唯一節點操作列（阻擋觸控穿透至畫布）
-        var dock = document.getElementById('bottom-dock');
-        dock.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
-        dock.addEventListener('mousedown', function (e) { e.stopPropagation(); });
-
+        // 底部節點操作列
         document.getElementById('dock-add-child').addEventListener('click', function () { addChildNode(selectedNodeId); });
         document.getElementById('dock-add-sibling').addEventListener('click', function () { addSiblingNode(selectedNodeId); });
         document.getElementById('dock-edit').addEventListener('click', function () {
@@ -2741,18 +2881,19 @@
         });
         document.getElementById('dock-delete').addEventListener('click', deleteSelectedNode);
 
-        // 底部 7 個 28px 節點色票（只改變目前節點／分支色，絕不動到背景）
+        // 底部 7 個 30px 節點色票（嚴格不觸發任何畫布位移）
         var swatchesWrap = document.getElementById('dock-swatches');
         for (var ci = 0; ci < NODE_COLORS.length; ci++) {
           (function (c) {
             var sw = document.createElement('button');
+            sw.type = 'button';
             sw.className = 'swatch';
             sw.setAttribute('data-color', c.hex);
             sw.style.background = c.hex;
             sw.title = '節點色：' + c.name;
             sw.addEventListener('click', function (e) {
               e.stopPropagation();
-              setNodeColor(selectedNodeId, c.hex);
+              applyNodeColor(selectedNodeId, c.hex);
             });
             swatchesWrap.appendChild(sw);
           })(NODE_COLORS[ci]);
@@ -2775,7 +2916,7 @@
           applyThemeUI();
           applyLayoutUI();
           syncMapSelect();
-          initCanvasEvents();
+          initStagePointerEngine();
           initKeyboard();
           render(false);
           requestAnimationFrame(function () {
