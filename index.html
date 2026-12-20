@@ -1,0 +1,2484 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mindsea Studio — 純前端心智圖工作室</title>
+  <style>
+    /* ==========================================================================
+       1. 主題變數（預設：明亮晨霧白紙 / 切換：深海極光暗黑）
+       ========================================================================== */
+    :root,
+    [data-theme="light"] {
+      --bg-canvas: #f7f8fa;
+      --dot-color: #d6dde6;
+      --surface: rgba(255, 255, 255, 0.92);
+      --surface-solid: #ffffff;
+      --surface-hover: #f1f5f9;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.20);
+      --text: #1e293b;
+      --text-dim: #64748b;
+      --text-muted: #94a3b8;
+      --accent: #0284c7;
+      --accent-bg: rgba(2, 132, 199, 0.12);
+      --danger: #e11d48;
+      --danger-hover: #be123c;
+      --danger-bg: rgba(225, 29, 72, 0.10);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 14px 36px rgba(15, 23, 42, 0.14);
+      --root-bg: #1e293b;
+      --root-border: #0f172a;
+      --root-text: #ffffff;
+      --node-bg: #ffffff;
+      --node-text: #1e293b;
+      --select-ring: #0284c7;
+      --search-ring: #f59e0b;
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #0f172a;
+      --dot-color: #243247;
+      --surface: rgba(22, 31, 48, 0.90);
+      --surface-solid: #161f30;
+      --surface-hover: #243247;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.30);
+      --text: #f1f5f9;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #38bdf8;
+      --accent-bg: rgba(56, 189, 248, 0.16);
+      --danger: #f43f5e;
+      --danger-hover: #e11d48;
+      --danger-bg: rgba(244, 63, 94, 0.16);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+      --root-bg: #1e293b;
+      --root-border: #64748b;
+      --root-text: #f8fafc;
+      --node-bg: #1e293b;
+      --node-text: #f1f5f9;
+      --select-ring: #38bdf8;
+      --search-ring: #fbbf24;
+    }
+
+    /* ==========================================================================
+       2. 基礎重設
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      user-select: none;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* ==========================================================================
+       3. 無限畫布與點狀背景
+       ========================================================================== */
+    .canvas-stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(var(--dot-color) 1.3px, transparent 1.3px);
+      background-size: 24px 24px;
+      background-position: 0 0;
+      touch-action: none;
+      overflow: hidden;
+    }
+
+    #mindmap-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    #mindmap-svg.panning {
+      cursor: grabbing;
+    }
+
+    .mm-node {
+      cursor: pointer;
+    }
+
+    .mm-collapse-btn {
+      cursor: pointer;
+    }
+
+    .mm-quick-del {
+      cursor: pointer;
+    }
+
+    .mm-quick-del:hover circle {
+      filter: brightness(1.12);
+    }
+
+    /* ==========================================================================
+       4. 頂部工具列
+       ========================================================================== */
+    .topbar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 40;
+      flex-wrap: wrap;
+    }
+
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 7px;
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      box-shadow: var(--shadow);
+      pointer-events: auto;
+      max-width: 100%;
+    }
+
+    .sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border-strong);
+      margin: 0 3px;
+      flex-shrink: 0;
+    }
+
+    .map-select {
+      height: 32px;
+      max-width: 180px;
+      padding: 0 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-solid);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .map-select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s, border-color 0.14s, transform 0.1s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .btn-icon {
+      width: 32px;
+      padding: 0;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent);
+      filter: brightness(1.08);
+    }
+
+    .btn-outline {
+      border-color: var(--border-strong);
+    }
+
+    .btn-danger {
+      color: var(--danger);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-bg);
+    }
+
+    .btn-danger-solid {
+      background: var(--danger);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .btn-danger-solid:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+
+    .btn-danger-solid:disabled {
+      background: var(--surface-hover);
+      color: var(--text-muted);
+      opacity: 0.55;
+    }
+
+    .kbd {
+      font-size: 10.5px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: rgba(100, 116, 139, 0.14);
+      color: var(--text-dim);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .btn-danger-solid .kbd {
+      background: rgba(0, 0, 0, 0.22);
+      color: #ffffff;
+    }
+
+    /* 下拉選單 */
+    .dropdown {
+      position: relative;
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 205px;
+      padding: 6px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 80;
+    }
+
+    .dropdown.open .dropdown-menu {
+      display: flex;
+    }
+
+    .dropdown-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .dropdown-item:hover:not(:disabled) {
+      background: var(--surface-hover);
+    }
+
+    .dropdown-item:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .dropdown-div {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
+    }
+
+    /* ==========================================================================
+       5. 搜尋列、底部操作列、縮放列
+       ========================================================================== */
+    .search-bar {
+      position: fixed;
+      top: 64px;
+      right: 12px;
+      width: 280px;
+      max-width: calc(100vw - 24px);
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 8px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+      z-index: 55;
+    }
+
+    .search-bar.open {
+      display: flex;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 13px;
+      color: var(--text);
+      padding: 4px;
+      user-select: text;
+    }
+
+    .search-count {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      padding: 0 4px;
+      white-space: nowrap;
+    }
+
+    .bottom-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%) translateY(96px);
+      opacity: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 8px;
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      box-shadow: var(--shadow-lg);
+      z-index: 45;
+      max-width: calc(100vw - 20px);
+      overflow-x: auto;
+      transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.2s ease;
+    }
+
+    .bottom-dock.visible {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 4px;
+    }
+
+    .swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s;
+      flex-shrink: 0;
+    }
+
+    .swatch:hover {
+      transform: scale(1.18);
+    }
+
+    .swatch.active {
+      border-color: var(--text);
+      transform: scale(1.12);
+    }
+
+    .zoom-pill {
+      position: fixed;
+      right: 14px;
+      bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 6px;
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      z-index: 35;
+    }
+
+    .zoom-val {
+      min-width: 44px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-dim);
+    }
+
+    /* ==========================================================================
+       6. 右鍵選單、原地編輯、側邊大綱抽屜、Modal、Toast
+       ========================================================================== */
+    .context-menu {
+      position: fixed;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 185px;
+      padding: 6px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+      z-index: 90;
+    }
+
+    .context-menu.open {
+      display: flex;
+    }
+
+    .inline-editor {
+      position: fixed;
+      display: none;
+      z-index: 75;
+      border: 2px solid var(--select-ring);
+      border-radius: 10px;
+      background: var(--surface-solid);
+      color: var(--text);
+      padding: 6px 10px;
+      line-height: 1.4;
+      outline: none;
+      resize: none;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      user-select: text;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 360px;
+      max-width: 92vw;
+      background: var(--surface-solid);
+      border-left: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      z-index: 70;
+      transform: translateX(105%);
+      transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .drawer-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px;
+      overflow: hidden;
+    }
+
+    .md-textarea {
+      flex: 1;
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--bg-canvas);
+      color: var(--text);
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.65;
+      resize: none;
+      outline: none;
+      tab-size: 2;
+      user-select: text;
+    }
+
+    .md-textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .drawer-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-desc {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+
+    .modal-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-canvas);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 16px;
+      user-select: text;
+    }
+
+    .modal-input:focus {
+      border-color: var(--accent);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      background: var(--surface-solid);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 110;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .toast-btn {
+      border: none;
+      background: var(--accent-bg);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 3px 10px;
+      border-radius: 99px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 768px) {
+      .hide-sm { display: none !important; }
+      .zoom-pill { bottom: 72px; right: 10px; }
+      .bottom-dock { bottom: 10px; }
+      .toast { bottom: 122px; }
+      .map-select { max-width: 125px; }
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <!-- 無限互動畫布 -->
+  <div class="canvas-stage" id="canvas-stage">
+    <svg id="mindmap-svg" xmlns="http://www.w3.org/2000/svg">
+      <g id="viewport-g"></g>
+    </svg>
+  </div>
+
+  <!-- 原地節點文字編輯框 -->
+  <textarea id="inline-editor" class="inline-editor" rows="1"></textarea>
+
+  <!-- 頂部浮動工具列 -->
+  <header class="topbar">
+    <div class="pill-group">
+      <select id="map-select" class="map-select" aria-label="切換心智圖"></select>
+      <button class="btn btn-icon" id="btn-new-map" title="建立新心智圖">＋</button>
+      <button class="btn btn-icon" id="btn-rename-map" title="重新命名心智圖">✎</button>
+      <button class="btn btn-icon btn-danger" id="btn-delete-map" title="刪除此心智圖">🗑</button>
+    </div>
+
+    <div class="pill-group">
+      <button class="btn btn-icon" id="btn-undo" title="復原 (Cmd/Ctrl+Z)" disabled>↶</button>
+      <button class="btn btn-icon" id="btn-redo" title="重做 (Cmd/Ctrl+Shift+Z)" disabled>↷</button>
+      <div class="sep hide-sm"></div>
+      <button class="btn" id="btn-layout" title="切換版面：左右平衡 / 向右展開">⇄ <span id="layout-label" class="hide-sm">左右平衡</span></button>
+      <button class="btn btn-icon" id="btn-search" title="搜尋節點 (Cmd/Ctrl+F)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+      <button class="btn" id="btn-outline" title="大綱 / Markdown 雙向編輯">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
+        <span class="hide-sm">大綱 / MD</span>
+      </button>
+
+      <!-- 匯入／匯出選單 -->
+      <div class="dropdown" id="dd-io">
+        <button class="btn btn-primary" id="btn-io-toggle">匯入 / 匯出</button>
+        <div class="dropdown-menu">
+          <button class="dropdown-item" id="btn-import"><span>📂 匯入 .md 或 .json</span></button>
+          <div class="dropdown-div"></div>
+          <button class="dropdown-item" id="btn-export-md"><span>📝 匯出 Markdown (.md)</span></button>
+          <button class="dropdown-item" id="btn-export-json"><span>💾 匯出 Mindsea JSON (.json)</span></button>
+          <div class="dropdown-div"></div>
+          <button class="dropdown-item" id="btn-export-png"><span>🖼️ 下載高畫質圖片 (PNG 2x)</span></button>
+          <button class="dropdown-item" id="btn-export-svg"><span>📐 下載向量圖 (SVG)</span></button>
+        </div>
+      </div>
+      <input type="file" id="file-input" accept=".json,.md,.markdown,.txt" hidden />
+
+      <button class="btn btn-icon" id="btn-theme" title="切換明亮 / 深色主題">🌙</button>
+    </div>
+  </header>
+
+  <!-- 快速搜尋條 -->
+  <div class="search-bar" id="search-bar">
+    <input type="text" id="search-input" class="search-input" placeholder="搜尋節點文字..." />
+    <span class="search-count" id="search-count">0/0</span>
+    <button class="btn btn-icon" id="btn-search-prev" style="height:26px;width:26px;">↑</button>
+    <button class="btn btn-icon" id="btn-search-next" style="height:26px;width:26px;">↓</button>
+    <button class="btn btn-icon" id="btn-search-close" style="height:26px;width:26px;">✕</button>
+  </div>
+
+  <!-- 底部操作列（選取節點時浮現） -->
+  <div class="bottom-dock" id="bottom-dock">
+    <button class="btn" id="dock-add-child" title="新增子節點 (Tab)">＋ 子節點 <span class="kbd hide-sm">Tab</span></button>
+    <button class="btn" id="dock-add-sibling" title="新增同層節點 (Enter)">＋ 同層 <span class="kbd hide-sm">Enter</span></button>
+    <button class="btn" id="dock-edit" title="編輯文字 (Space)">✎ 編輯 <span class="kbd hide-sm">Space</span></button>
+    <button class="btn btn-danger-solid" id="dock-delete" title="刪除節點 (Del)">🗑 刪除 <span class="kbd hide-sm">Del</span></button>
+    <div class="sep" id="dock-l1-sep"></div>
+    <div class="swatches" id="dock-swatches"></div>
+    <button class="btn" id="dock-flip" title="切換左右側">⇄ 換邊</button>
+  </div>
+
+  <!-- 右下角縮放列 -->
+  <div class="zoom-pill">
+    <button class="btn btn-icon" id="btn-zoom-out" title="縮小">－</button>
+    <span class="zoom-val" id="zoom-val">100%</span>
+    <button class="btn btn-icon" id="btn-zoom-in" title="放大">＋</button>
+    <div class="sep"></div>
+    <button class="btn" id="btn-fit" title="置中適應畫面 (F)" style="height:28px;padding:0 8px;font-size:12px;">置中適應</button>
+  </div>
+
+  <!-- 節點右鍵選單 -->
+  <div class="context-menu" id="context-menu">
+    <button class="dropdown-item" id="ctx-add-child"><span>＋ 新增子節點</span><span class="kbd">Tab</span></button>
+    <button class="dropdown-item" id="ctx-add-sibling"><span>＋ 新增同層節點</span><span class="kbd">Enter</span></button>
+    <button class="dropdown-item" id="ctx-edit"><span>✎ 編輯文字</span><span class="kbd">Space</span></button>
+    <button class="dropdown-item" id="ctx-collapse"><span>⤢ 展開 / 收合</span><span class="kbd">C</span></button>
+    <button class="dropdown-item" id="ctx-flip"><span>⇄ 切換左右側</span></button>
+    <div class="dropdown-div"></div>
+    <button class="dropdown-item btn-danger" id="ctx-delete"><span>🗑 刪除節點</span><span class="kbd">Del</span></button>
+  </div>
+
+  <!-- 右側抽屜：Markdown 大綱雙向編輯 -->
+  <aside class="drawer" id="drawer-md">
+    <div class="drawer-head">
+      <h3>大綱 / Markdown 編輯</h3>
+      <button class="btn btn-icon" id="btn-close-md">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div style="font-size:12px;color:var(--text-dim);">
+        支援標準 2 空白縮排清單（<code>-</code>、<code>*</code>、<code>+</code>）或標題（<code>#</code>、<code>##</code>）。可直接貼上大綱並套用到心智圖。
+      </div>
+      <textarea id="md-textarea" class="md-textarea" spellcheck="false"></textarea>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn btn-outline" id="btn-copy-md">複製 Markdown</button>
+      <button class="btn btn-primary" id="btn-apply-md">套用大綱到心智圖</button>
+    </div>
+  </aside>
+
+  <!-- 通用 Modal（新增 / 重新命名 / 刪除確認） -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal-box" id="modal-box"></div>
+  </div>
+
+  <!-- Toast 通知（含一鍵復原按鈕） -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         1. 常數、招牌色盤與預設 Mindsea v1 JSON 範例
+         ======================================================================== */
+      const STORAGE_KEY = 'mindsea_studio_v3_maps';
+      const FONT_FAMILY = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+      const PALETTE = ['#ff5c97', '#ff9b6e', '#ffd166', '#7fe3a4', '#53d8ea', '#ab8dff'];
+
+      const DEFAULT_SAMPLE_DOC = {
+        app: 'mindsea',
+        version: 1,
+        name: 'Trip to Taiwan',
+        saved: '2026-12-20T13:33:24.699Z',
+        map: {
+          root: 'bo21dkcc',
+          nodes: {
+            bo21dkcc: { id: 'bo21dkcc', text: 'Trip to Taiwan', parent: null, kids: ['e3dj9oj4', 'x6t5u9ad', '1e5v7ktx', '3if4x4xo', 'pr2bu9ao'], x: 0, y: 0 },
+            e3dj9oj4: { id: 'e3dj9oj4', text: 'Food', parent: 'bo21dkcc', kids: ['vw4uc7xs', '80efh783', 'pq0epfxl'], x: 246, y: -84.5, color: '#ff5c97', side: 1 },
+            vw4uc7xs: { id: 'vw4uc7xs', text: 'Night markets', parent: 'e3dj9oj4', kids: ['csztroca', 'so42pi45'], x: 390, y: -130.5 },
+            csztroca: { id: 'csztroca', text: 'Stinky tofu: dare to try it?', parent: 'vw4uc7xs', kids: [], x: 592, y: -153.5 },
+            so42pi45: { id: 'so42pi45', text: 'Pepper buns straight from the oven', parent: 'vw4uc7xs', kids: [], x: 623.5, y: -107.5 },
+            '80efh783': { id: '80efh783', text: 'Beef noodle soup', parent: 'e3dj9oj4', kids: [], x: 401, y: -61.5 },
+            pq0epfxl: { id: 'pq0epfxl', text: 'Bubble tea where it was invented', parent: 'e3dj9oj4', kids: [], x: 466, y: -15.5 },
+            x6t5u9ad: { id: 'x6t5u9ad', text: 'Nature', parent: 'bo21dkcc', kids: ['t4859j80', 'm2k44wle', '6f75cn6f'], x: 255, y: 98, color: '#ff9b6e', side: 1 },
+            t4859j80: { id: 't4859j80', text: 'Taroko Gorge', parent: 'x6t5u9ad', kids: ['l18uaykm'], x: 421.5, y: 42.5 },
+            l18uaykm: { id: 'l18uaykm', text: 'Check which trails are open', parent: 't4859j80', kids: [], x: 628.5, y: 42.5 },
+            m2k44wle: { id: 'm2k44wle', text: 'Sunrise above the clouds at Alishan', parent: 'x6t5u9ad', kids: [], x: 475, y: 88.5 },
+            '6f75cn6f': { id: '6f75cn6f', text: 'Snorkel with sea turtles at Xiaoliuqiu', parent: 'x6t5u9ad', kids: [], x: 476.5, y: 144 },
+            '1e5v7ktx': { id: '1e5v7ktx', text: 'Slow days', parent: 'bo21dkcc', kids: ['v7ar7mou', 'drmtqlqh', '9c671ayf'], x: -268.5, y: -125.5, color: '#7fe3a4', side: -1 },
+            v7ar7mou: { id: 'v7ar7mou', text: 'Soak in Beitou’s hot springs', parent: '1e5v7ktx', kids: [], x: -477.5, y: -171.5 },
+            drmtqlqh: { id: 'drmtqlqh', text: 'Read in a 24-hour bookstore', parent: '1e5v7ktx', kids: [], x: -480.5, y: -125.5 },
+            '9c671ayf': { id: '9c671ayf', text: 'Tea houses in Jiufen', parent: '1e5v7ktx', kids: [], x: -454.5, y: -79.5 },
+            '3if4x4xo': { id: '3if4x4xo', text: 'Getting around', parent: 'bo21dkcc', kids: ['oikhgth3', '6xdewuzi', 'wjvlfu8u'], x: -275, y: 43.5, color: '#53d8ea', side: -1 },
+            oikhgth3: { id: 'oikhgth3', text: 'High-speed rail: Taipei to Kaohsiung in under 2 hours', parent: '3if4x4xo', kids: [], x: -548.5, y: -12 },
+            '6xdewuzi': { id: '6xdewuzi', text: 'EasyCard for metro, buses and snacks', parent: '3if4x4xo', kids: [], x: -532.5, y: 53 },
+            wjvlfu8u: { id: 'wjvlfu8u', text: 'Rent a YouBike by the river', parent: '3if4x4xo', kids: [], x: -520, y: 108.5 },
+            pr2bu9ao: { id: 'pr2bu9ao', text: 'Before we go', parent: 'bo21dkcc', kids: ['fztlwx7j', '3eoj2p47', '8ru1amqb'], x: -298, y: 169, color: '#ab8dff', side: -1, collapsed: true },
+            fztlwx7j: { id: 'fztlwx7j', text: 'Typhoon season is July to September', parent: 'pr2bu9ao', kids: [], x: -298, y: 169 },
+            '3eoj2p47': { id: '3eoj2p47', text: 'Pack a light rain jacket', parent: 'pr2bu9ao', kids: [], x: -298, y: 169 },
+            '8ru1amqb': { id: '8ru1amqb', text: 'Learn to say thank you: 謝謝', parent: 'pr2bu9ao', kids: [], x: -298, y: 169 }
+          },
+          links: []
+        }
+      };
+
+      const THEME_TOKENS = {
+        light: { bg: '#f7f8fa', rootBg: '#1e293b', rootBorder: '#0f172a', rootText: '#ffffff', nodeBg: '#ffffff', nodeText: '#1e293b', selectRing: '#0284c7', searchRing: '#f59e0b', l1Alpha: '22' },
+        dark:  { bg: '#0f172a', rootBg: '#1e293b', rootBorder: '#64748b', rootText: '#f8fafc', nodeBg: '#1e293b', nodeText: '#f1f5f9', selectRing: '#38bdf8', searchRing: '#fbbf24', l1Alpha: '28' }
+      };
+
+      /* ========================================================================
+         2. 狀態管理與安全 localStorage 存取
+         ======================================================================== */
+      let store = {
+        theme: 'light',
+        layoutMode: 'balanced', // 'balanced' | 'right'
+        activeId: '',
+        maps: []
+      };
+
+      let view = { tx: 0, ty: 0, scale: 1 };
+      let selectedNodeId = null;
+      let editingNodeId = null;
+      let undoStack = [];
+      let redoStack = [];
+      let searchMatches = [];
+      let searchIndex = -1;
+      let layoutCache = { visibleNodes: [], nodeBoxes: {}, bounds: { minX: -200, minY: -200, maxX: 200, maxY: 200, width: 400, height: 400 } };
+      let saveTimer = null;
+
+      function genId() {
+        return Math.random().toString(36).slice(2, 10);
+      }
+
+      function deepClone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function isValidDoc(doc) {
+        return !!(doc && doc.map && typeof doc.map.root === 'string' && doc.map.nodes && doc.map.nodes[doc.map.root]);
+      }
+
+      function loadStore() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.maps)) {
+              const validMaps = parsed.maps.filter(m => m && typeof m.id === 'string' && isValidDoc(m.doc));
+              if (validMaps.length > 0) {
+                store.theme = parsed.theme === 'dark' ? 'dark' : 'light';
+                store.layoutMode = parsed.layoutMode === 'right' ? 'right' : 'balanced';
+                store.maps = validMaps;
+                store.activeId = validMaps.some(m => m.id === parsed.activeId) ? parsed.activeId : validMaps[0].id;
+                return;
+              }
+            }
+          }
+        } catch (err) {
+          console.warn('讀取本機存檔失敗，自動改用預設範例：', err);
+        }
+
+        const firstId = 'm_' + genId();
+        store = {
+          theme: 'light',
+          layoutMode: 'balanced',
+          activeId: firstId,
+          maps: [{ id: firstId, doc: deepClone(DEFAULT_SAMPLE_DOC) }]
+        };
+      }
+
+      function scheduleSave() {
+        const doc = getActiveDoc();
+        if (doc) doc.saved = new Date().toISOString();
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+          } catch (err) {
+            console.warn('無法寫入 localStorage：', err);
+          }
+        }, 200);
+      }
+
+      function getActiveEntry() {
+        return store.maps.find(m => m.id === store.activeId) || store.maps[0];
+      }
+
+      function getActiveDoc() {
+        return getActiveEntry().doc;
+      }
+
+      function getActiveMap() {
+        return getActiveDoc().map;
+      }
+
+      function pushHistory() {
+        undoStack.push(deepClone(getActiveDoc()));
+        if (undoStack.length > 50) undoStack.shift();
+        redoStack = [];
+        updateHistoryButtons();
+      }
+
+      function performUndo() {
+        if (undoStack.length === 0) return;
+        redoStack.push(deepClone(getActiveDoc()));
+        getActiveEntry().doc = undoStack.pop();
+        selectedNodeId = getActiveMap().root;
+        syncMapSelect();
+        scheduleSave();
+        render(false);
+        updateHistoryButtons();
+        showToast('已復原上一步');
+      }
+
+      function performRedo() {
+        if (redoStack.length === 0) return;
+        undoStack.push(deepClone(getActiveDoc()));
+        getActiveEntry().doc = redoStack.pop();
+        selectedNodeId = getActiveMap().root;
+        syncMapSelect();
+        scheduleSave();
+        render(false);
+        updateHistoryButtons();
+        showToast('已重做');
+      }
+
+      function updateHistoryButtons() {
+        document.getElementById('btn-undo').disabled = undoStack.length === 0;
+        document.getElementById('btn-redo').disabled = redoStack.length === 0;
+      }
+
+      /* ========================================================================
+         3. 文字測量與自動換行
+         ======================================================================== */
+      const measureCanvas = document.createElement('canvas');
+      const measureCtx = measureCanvas.getContext('2d');
+
+      function wrapText(text, maxWidth, fontSize, fontWeight) {
+        measureCtx.font = `${fontWeight} ${fontSize}px ${FONT_FAMILY}`;
+        const paragraphs = String(text || '').split('\n');
+        const lines = [];
+
+        for (const para of paragraphs) {
+          if (!para) {
+            lines.push('');
+            continue;
+          }
+          const tokens = para.match(/[A-Za-z0-9_'-]+|\s+|[^\sA-Za-z0-9_'-]/g) || [para];
+          let cur = '';
+          for (const tk of tokens) {
+            const test = cur + tk;
+            if (measureCtx.measureText(test).width <= maxWidth) {
+              cur = test;
+            } else {
+              if (cur.trim()) {
+                lines.push(cur.trimEnd());
+                cur = tk.trimStart();
+              } else {
+                let part = '';
+                for (const ch of tk) {
+                  if (measureCtx.measureText(part + ch).width > maxWidth && part) {
+                    lines.push(part);
+                    part = ch;
+                  } else {
+                    part += ch;
+                  }
+                }
+                cur = part;
+              }
+            }
+          }
+          if (cur.trim() || lines.length === 0) lines.push(cur.trimEnd());
+        }
+
+        if (lines.length === 0) lines.push(' ');
+        let maxW = 0;
+        for (const l of lines) {
+          const w = measureCtx.measureText(l).width;
+          if (w > maxW) maxW = w;
+        }
+        return {
+          lines,
+          textWidth: Math.ceil(maxW),
+          lineHeight: Math.round(fontSize * 1.42)
+        };
+      }
+
+      /* ========================================================================
+         4. 節點輔助工具與自動排版引擎
+         ======================================================================== */
+      function getNodeDepth(map, nodeId) {
+        let d = 0;
+        let cur = map.nodes[nodeId];
+        while (cur && cur.parent && map.nodes[cur.parent]) {
+          d++;
+          cur = map.nodes[cur.parent];
+          if (d > 50) break;
+        }
+        return d;
+      }
+
+      function getLevel1Ancestor(map, nodeId) {
+        let cur = map.nodes[nodeId];
+        while (cur && cur.parent && cur.parent !== map.root && map.nodes[cur.parent]) {
+          cur = map.nodes[cur.parent];
+        }
+        return cur;
+      }
+
+      function getBranchColor(map, nodeId) {
+        if (nodeId === map.root) return '#0284c7';
+        const l1 = getLevel1Ancestor(map, nodeId);
+        if (l1 && l1.color) return l1.color;
+        const root = map.nodes[map.root];
+        const idx = root && root.kids ? Math.max(0, root.kids.indexOf(l1 ? l1.id : '')) : 0;
+        return PALETTE[idx % PALETTE.length];
+      }
+
+      function getEffectiveSide(map, nodeId) {
+        if (nodeId === map.root) return 0;
+        if (store.layoutMode === 'right') return 1;
+        const l1 = getLevel1Ancestor(map, nodeId);
+        return (l1 && l1.side === -1) ? -1 : 1;
+      }
+
+      function countDescendants(map, nodeId) {
+        const node = map.nodes[nodeId];
+        if (!node || !Array.isArray(node.kids)) return 0;
+        let total = 0;
+        for (const cid of node.kids) {
+          if (map.nodes[cid]) total += 1 + countDescendants(map, cid);
+        }
+        return total;
+      }
+
+      function computeLayout(map) {
+        const root = map.nodes[map.root];
+        if (!root) {
+          return { visibleNodes: [], nodeBoxes: {}, bounds: { minX: -200, minY: -200, maxX: 200, maxY: 200, width: 400, height: 400 } };
+        }
+
+        const H_GAP = 54;
+        const V_GAP = 14;
+        const L1_V_GAP = 22;
+        const boxes = {};
+
+        const rootKids = (root.kids || []).filter(id => !!map.nodes[id]);
+        rootKids.forEach((kidId, idx) => {
+          const kid = map.nodes[kidId];
+          if (kid.side !== 1 && kid.side !== -1) {
+            kid.side = idx < Math.ceil(rootKids.length / 2) ? 1 : -1;
+          }
+          if (!kid.color) {
+            kid.color = PALETTE[idx % PALETTE.length];
+          }
+        });
+
+        function measureSubtree(nodeId, depth) {
+          const node = map.nodes[nodeId];
+          if (!node) return 0;
+          const isRoot = depth === 0;
+          const isL1 = depth === 1;
+          const fontSize = isRoot ? 16 : (isL1 ? 14.5 : 13.5);
+          const fontWeight = isRoot ? '700' : (isL1 ? '600' : '500');
+          const maxW = isRoot ? 240 : 220;
+          const padX = isRoot ? 22 : (isL1 ? 16 : 13);
+          const padY = isRoot ? 13 : (isL1 ? 9 : 7);
+
+          const wrapped = wrapText(node.text, maxW, fontSize, fontWeight);
+          const w = Math.max(isRoot ? 104 : 60, wrapped.textWidth + padX * 2);
+          const h = wrapped.lines.length * wrapped.lineHeight + padY * 2;
+
+          const validKids = (node.kids || []).filter(id => !!map.nodes[id]);
+          const isCollapsed = !!node.collapsed && validKids.length > 0 && !isRoot;
+          const visibleKids = isCollapsed ? [] : validKids;
+
+          let subtreeH = h;
+          if (visibleKids.length > 0) {
+            let sum = 0;
+            visibleKids.forEach((cid, idx) => {
+              sum += measureSubtree(cid, depth + 1) + (idx > 0 ? V_GAP : 0);
+            });
+            subtreeH = Math.max(h, sum);
+          }
+
+          boxes[nodeId] = {
+            id: nodeId,
+            node,
+            depth,
+            w,
+            h,
+            fontSize,
+            fontWeight,
+            lines: wrapped.lines,
+            lineHeight: wrapped.lineHeight,
+            padX,
+            validKids,
+            visibleKids,
+            isCollapsed,
+            descCount: countDescendants(map, nodeId),
+            subtreeH,
+            color: getBranchColor(map, nodeId),
+            side: getEffectiveSide(map, nodeId),
+            cx: 0,
+            cy: 0
+          };
+          return subtreeH;
+        }
+
+        measureSubtree(root.id, 0);
+
+        const visibleNodes = [];
+        const rootBox = boxes[root.id];
+        rootBox.cx = 0;
+        rootBox.cy = 0;
+        root.x = 0;
+        root.y = 0;
+        visibleNodes.push(rootBox);
+
+        function placeBranch(nodeId, edgeX, centerY, side) {
+          const box = boxes[nodeId];
+          if (!box) return;
+          box.side = side;
+          box.cx = side === 1 ? edgeX + box.w / 2 : edgeX - box.w / 2;
+          box.cy = centerY;
+          box.node.x = Math.round(box.cx * 10) / 10;
+          box.node.y = Math.round(box.cy * 10) / 10;
+          visibleNodes.push(box);
+
+          if (box.isCollapsed) {
+            const syncHidden = (cid) => {
+              const cn = map.nodes[cid];
+              if (!cn) return;
+              cn.x = box.node.x;
+              cn.y = box.node.y;
+              (cn.kids || []).forEach(syncHidden);
+            };
+            box.validKids.forEach(syncHidden);
+            return;
+          }
+
+          if (box.visibleKids.length === 0) return;
+          let totalH = 0;
+          box.visibleKids.forEach((cid, idx) => {
+            totalH += boxes[cid].subtreeH + (idx > 0 ? V_GAP : 0);
+          });
+          let cursorY = centerY - totalH / 2;
+          const nextEdgeX = side === 1 ? (box.cx + box.w / 2 + H_GAP) : (box.cx - box.w / 2 - H_GAP);
+
+          box.visibleKids.forEach(cid => {
+            const cBox = boxes[cid];
+            const childCy = cursorY + cBox.subtreeH / 2;
+            placeBranch(cid, nextEdgeX, childCy, side);
+            cursorY += cBox.subtreeH + V_GAP;
+          });
+        }
+
+        const rightKids = store.layoutMode === 'right'
+          ? rootKids
+          : rootKids.filter(id => map.nodes[id].side !== -1);
+        const leftKids = store.layoutMode === 'right'
+          ? []
+          : rootKids.filter(id => map.nodes[id].side === -1);
+
+        const placeSide = (kidIds, side) => {
+          if (kidIds.length === 0) return;
+          let totalH = 0;
+          kidIds.forEach((id, idx) => {
+            totalH += boxes[id].subtreeH + (idx > 0 ? L1_V_GAP : 0);
+          });
+          let cursorY = -totalH / 2;
+          const startEdgeX = side === 1 ? (rootBox.w / 2 + H_GAP + 14) : (-rootBox.w / 2 - H_GAP - 14);
+          kidIds.forEach(id => {
+            const b = boxes[id];
+            placeBranch(id, startEdgeX, cursorY + b.subtreeH / 2, side);
+            cursorY += b.subtreeH + L1_V_GAP;
+          });
+        };
+
+        placeSide(rightKids, 1);
+        placeSide(leftKids, -1);
+
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        visibleNodes.forEach(b => {
+          minX = Math.min(minX, b.cx - b.w / 2 - 28);
+          maxX = Math.max(maxX, b.cx + b.w / 2 + 28);
+          minY = Math.min(minY, b.cy - b.h / 2 - 16);
+          maxY = Math.max(maxY, b.cy + b.h / 2 + 16);
+        });
+
+        return {
+          visibleNodes,
+          nodeBoxes: boxes,
+          bounds: { minX, minY, maxX, maxY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY) }
+        };
+      }
+
+      /* ========================================================================
+         5. 純 SVG 繪製引擎
+         ======================================================================== */
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      function svgEl(tag, attrs = {}) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, String(v));
+        }
+        return el;
+      }
+
+      function branchCurvePath(pBox, cBox) {
+        const side = cBox.side;
+        const x1 = side === 1 ? (pBox.cx + pBox.w / 2) : (pBox.cx - pBox.w / 2);
+        const y1 = pBox.cy;
+        const x2 = side === 1 ? (cBox.cx - cBox.w / 2) : (cBox.cx + cBox.w / 2);
+        const y2 = cBox.cy;
+        const dx = Math.abs(x2 - x1) * 0.52;
+        const cx1 = side === 1 ? x1 + dx : x1 - dx;
+        const cx2 = side === 1 ? x2 - dx : x2 + dx;
+        return `M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}`;
+      }
+
+      function render(shouldFit = false) {
+        const viewport = document.getElementById('viewport-g');
+        if (!viewport) return;
+
+        const map = getActiveMap();
+        const tokens = THEME_TOKENS[store.theme] || THEME_TOKENS.light;
+        layoutCache = computeLayout(map);
+        viewport.innerHTML = '';
+
+        // 1. 繪製分支曲線
+        const curvesG = svgEl('g');
+        layoutCache.visibleNodes.forEach(cBox => {
+          if (!cBox.node.parent) return;
+          const pBox = layoutCache.nodeBoxes[cBox.node.parent];
+          if (!pBox) return;
+          const sw = cBox.depth === 1 ? 3 : (cBox.depth === 2 ? 2.2 : 1.6);
+          curvesG.appendChild(svgEl('path', {
+            d: branchCurvePath(pBox, cBox),
+            fill: 'none',
+            stroke: cBox.color,
+            'stroke-width': sw,
+            'stroke-linecap': 'round',
+            opacity: cBox.depth === 1 ? '0.92' : '0.82'
+          }));
+        });
+        viewport.appendChild(curvesG);
+
+        // 2. 繪製節點卡片
+        const nodesG = svgEl('g');
+        const searchSet = new Set(searchMatches);
+
+        layoutCache.visibleNodes.forEach(box => {
+          const isRoot = box.depth === 0;
+          const isL1 = box.depth === 1;
+          const isSel = box.id === selectedNodeId;
+          const isHit = searchSet.has(box.id);
+
+          const x = box.cx - box.w / 2;
+          const y = box.cy - box.h / 2;
+          const rx = isRoot ? 15 : (isL1 ? 12 : 9);
+
+          const g = svgEl('g', {
+            class: 'mm-node',
+            'data-node-id': box.id,
+            transform: `translate(${x}, ${y})`
+          });
+
+          // 選取或搜尋外框
+          if (isSel || isHit) {
+            g.appendChild(svgEl('rect', {
+              x: -4, y: -4, width: box.w + 8, height: box.h + 8, rx: rx + 3,
+              fill: 'none',
+              stroke: isSel ? tokens.selectRing : tokens.searchRing,
+              'stroke-width': isSel ? 2.4 : 2
+            }));
+          }
+
+          // 節點底色與邊框
+          const fill = isRoot ? tokens.rootBg : (isL1 ? box.color + tokens.l1Alpha : tokens.nodeBg);
+          const stroke = isRoot ? tokens.rootBorder : box.color;
+          const sw = isRoot ? 2 : (isL1 ? 1.8 : 1.3);
+
+          g.appendChild(svgEl('rect', {
+            x: 0, y: 0, width: box.w, height: box.h, rx,
+            fill, stroke, 'stroke-width': sw
+          }));
+
+          // 節點文字
+          const textEl = svgEl('text', {
+            fill: isRoot ? tokens.rootText : tokens.nodeText,
+            'font-family': FONT_FAMILY,
+            'font-size': box.fontSize,
+            'font-weight': box.fontWeight,
+            'dominant-baseline': 'central'
+          });
+          const totalTH = box.lines.length * box.lineHeight;
+          const startY = (box.h - totalTH) / 2 + box.lineHeight / 2;
+          box.lines.forEach((line, idx) => {
+            const tspan = svgEl('tspan', {
+              x: isRoot ? box.w / 2 : box.padX,
+              y: startY + idx * box.lineHeight,
+              'text-anchor': isRoot ? 'middle' : 'start'
+            });
+            tspan.textContent = line;
+            textEl.appendChild(tspan);
+          });
+          g.appendChild(textEl);
+
+          // 展開 / 收合徽章（有子節點的非根節點）
+          if (!isRoot && box.validKids.length > 0) {
+            const bx = box.side === 1 ? box.w + 13 : -13;
+            const by = box.h / 2;
+            const bw = box.isCollapsed ? (box.descCount > 9 ? 26 : 22) : 18;
+            const bh = 18;
+            const badgeG = svgEl('g', {
+              class: 'mm-collapse-btn',
+              transform: `translate(${bx}, ${by})`
+            });
+            badgeG.appendChild(svgEl('rect', {
+              x: -bw / 2, y: -bh / 2, width: bw, height: bh, rx: bh / 2,
+              fill: box.isCollapsed ? box.color : tokens.nodeBg,
+              stroke: box.color, 'stroke-width': 1.5
+            }));
+            const bt = svgEl('text', {
+              x: 0, y: 0.5, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+              'font-family': FONT_FAMILY, 'font-size': box.isCollapsed ? 11 : 13, 'font-weight': '700',
+              fill: box.isCollapsed ? '#0f172a' : box.color
+            });
+            bt.textContent = box.isCollapsed ? String(box.descCount) : '−';
+            badgeG.appendChild(bt);
+
+            badgeG.addEventListener('mousedown', (e) => e.stopPropagation());
+            badgeG.addEventListener('click', (e) => {
+              e.stopPropagation();
+              toggleCollapse(box.id);
+            });
+            g.appendChild(badgeG);
+          }
+
+          // 選取非根節點時，右上角顯示紅色「×」快速刪除圓鈕
+          if (!isRoot && isSel) {
+            const delG = svgEl('g', {
+              class: 'mm-quick-del',
+              transform: `translate(${box.w}, 0)`
+            });
+            delG.appendChild(svgEl('circle', {
+              cx: 0, cy: 0, r: 9.5,
+              fill: '#e11d48',
+              stroke: tokens.bg,
+              'stroke-width': 2
+            }));
+            const dt = svgEl('text', {
+              x: 0, y: 0.5, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+              fill: '#ffffff', 'font-family': FONT_FAMILY, 'font-size': 12.5, 'font-weight': '700'
+            });
+            dt.textContent = '×';
+            delG.appendChild(dt);
+
+            delG.addEventListener('mousedown', (e) => e.stopPropagation());
+            delG.addEventListener('click', (e) => {
+              e.stopPropagation();
+              selectedNodeId = box.id;
+              deleteSelectedNode();
+            });
+            g.appendChild(delG);
+          }
+
+          // 節點互動事件
+          g.addEventListener('mousedown', (e) => e.stopPropagation());
+          g.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeContextMenu();
+            selectNode(box.id);
+          });
+          g.addEventListener('dblclick', (e) => {
+            e.stopPropagation();
+            startInlineEdit(box.id);
+          });
+          g.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            selectNode(box.id);
+            openContextMenu(e.clientX, e.clientY, box.id);
+          });
+
+          nodesG.appendChild(g);
+        });
+        viewport.appendChild(nodesG);
+
+        if (shouldFit) fitToScreen();
+        else applyTransform();
+
+        updateBottomDock();
+        if (document.getElementById('drawer-md').classList.contains('open')) {
+          syncMdDrawer();
+        }
+      }
+
+      /* ========================================================================
+         6. 視角平移與縮放
+         ======================================================================== */
+      function applyTransform() {
+        const vp = document.getElementById('viewport-g');
+        if (vp) vp.setAttribute('transform', `translate(${view.tx}, ${view.ty}) scale(${view.scale})`);
+        const zv = document.getElementById('zoom-val');
+        if (zv) zv.textContent = `${Math.round(view.scale * 100)}%`;
+
+        const stage = document.getElementById('canvas-stage');
+        if (stage) {
+          const grid = Math.max(10, 24 * view.scale);
+          stage.style.backgroundSize = `${grid}px ${grid}px`;
+          stage.style.backgroundPosition = `${view.tx}px ${view.ty}px`;
+        }
+      }
+
+      function fitToScreen() {
+        const stage = document.getElementById('canvas-stage');
+        if (!stage) return;
+        const cw = stage.clientWidth;
+        const ch = stage.clientHeight;
+        if (!cw || !ch) return;
+        const b = layoutCache.bounds;
+        const pad = 76;
+        const sx = (cw - pad * 2) / b.width;
+        const sy = (ch - pad * 2) / b.height;
+        view.scale = Math.max(0.25, Math.min(1.1, Math.min(sx, sy)));
+        view.tx = (cw - b.width * view.scale) / 2 - b.minX * view.scale;
+        view.ty = (ch - b.height * view.scale) / 2 - b.minY * view.scale;
+        applyTransform();
+      }
+
+      function centerOnNode(nodeId) {
+        const box = layoutCache.nodeBoxes[nodeId];
+        const stage = document.getElementById('canvas-stage');
+        if (!box || !stage) return;
+        view.tx = stage.clientWidth / 2 - box.cx * view.scale;
+        view.ty = stage.clientHeight / 2 - box.cy * view.scale;
+        applyTransform();
+      }
+
+      function zoomAt(px, py, factor) {
+        const next = Math.max(0.2, Math.min(2.8, view.scale * factor));
+        const ratio = next / view.scale;
+        view.tx = px - (px - view.tx) * ratio;
+        view.ty = py - (py - view.ty) * ratio;
+        view.scale = next;
+        applyTransform();
+      }
+
+      /* ========================================================================
+         7. 節點操作（選取、新增、刪除、編輯、收合、換色、換邊）
+         ======================================================================== */
+      function selectNode(nodeId) {
+        selectedNodeId = nodeId;
+        render(false);
+      }
+
+      function addChildNode(parentId) {
+        const map = getActiveMap();
+        const parent = map.nodes[parentId];
+        if (!parent) return;
+        pushHistory();
+
+        const newId = genId();
+        const newNode = { id: newId, text: '新節點', parent: parentId, kids: [], x: parent.x, y: parent.y };
+        if (parentId === map.root) {
+          const rCount = (parent.kids || []).filter(id => map.nodes[id] && map.nodes[id].side !== -1).length;
+          const lCount = (parent.kids || []).filter(id => map.nodes[id] && map.nodes[id].side === -1).length;
+          newNode.side = rCount <= lCount ? 1 : -1;
+          newNode.color = PALETTE[(parent.kids || []).length % PALETTE.length];
+        }
+        if (parent.collapsed) parent.collapsed = false;
+        parent.kids = parent.kids || [];
+        parent.kids.push(newId);
+        map.nodes[newId] = newNode;
+
+        selectedNodeId = newId;
+        scheduleSave();
+        render(false);
+        startInlineEdit(newId);
+      }
+
+      function addSiblingNode(nodeId) {
+        const map = getActiveMap();
+        const node = map.nodes[nodeId];
+        if (!node) return;
+        if (!node.parent) {
+          addChildNode(nodeId);
+          return;
+        }
+        pushHistory();
+        const parent = map.nodes[node.parent];
+        const newId = genId();
+        const newNode = { id: newId, text: '新節點', parent: parent.id, kids: [], x: node.x, y: node.y };
+        if (parent.id === map.root) {
+          newNode.side = node.side || 1;
+          newNode.color = PALETTE[parent.kids.length % PALETTE.length];
+        }
+        const idx = parent.kids.indexOf(nodeId);
+        parent.kids.splice(idx + 1, 0, newId);
+        map.nodes[newId] = newNode;
+
+        selectedNodeId = newId;
+        scheduleSave();
+        render(false);
+        startInlineEdit(newId);
+      }
+
+      function deleteSelectedNode() {
+        const map = getActiveMap();
+        if (!selectedNodeId || selectedNodeId === map.root) {
+          showToast('中心根節點不可刪除');
+          return;
+        }
+        const target = map.nodes[selectedNodeId];
+        if (!target) return;
+
+        pushHistory();
+        const parent = map.nodes[target.parent];
+        const siblings = parent && Array.isArray(parent.kids) ? parent.kids : [];
+        const sibIdx = siblings.indexOf(selectedNodeId);
+
+        const removedIds = new Set();
+        const collect = (id) => {
+          removedIds.add(id);
+          const n = map.nodes[id];
+          if (n && Array.isArray(n.kids)) n.kids.forEach(collect);
+        };
+        collect(selectedNodeId);
+
+        if (parent && Array.isArray(parent.kids)) {
+          parent.kids = parent.kids.filter(id => id !== selectedNodeId);
+        }
+        removedIds.forEach(id => delete map.nodes[id]);
+        if (Array.isArray(map.links)) {
+          map.links = map.links.filter(l => !removedIds.has(l.from) && !removedIds.has(l.to));
+        }
+
+        // 刪除後自動將選取移至相鄰兄弟節點，若無則移回父節點
+        if (parent && parent.kids && parent.kids.length > 0) {
+          selectedNodeId = parent.kids[Math.min(sibIdx, parent.kids.length - 1)];
+        } else {
+          selectedNodeId = parent ? parent.id : map.root;
+        }
+
+        scheduleSave();
+        render(false);
+        const msg = removedIds.size > 1 ? `已刪除節點與 ${removedIds.size - 1} 個子節點` : '已刪除節點';
+        showToast(msg, { label: '復原 (Undo)', onClick: performUndo });
+      }
+
+      function toggleCollapse(nodeId) {
+        const map = getActiveMap();
+        const node = map.nodes[nodeId];
+        if (!node || !node.kids || node.kids.length === 0 || nodeId === map.root) return;
+        pushHistory();
+        node.collapsed = !node.collapsed;
+        scheduleSave();
+        render(false);
+      }
+
+      function flipBranchSide(nodeId) {
+        const map = getActiveMap();
+        const l1 = getLevel1Ancestor(map, nodeId);
+        if (!l1 || l1.id === map.root) return;
+        pushHistory();
+        l1.side = l1.side === -1 ? 1 : -1;
+        scheduleSave();
+        render(false);
+      }
+
+      function setBranchColor(nodeId, hex) {
+        const map = getActiveMap();
+        const l1 = getLevel1Ancestor(map, nodeId);
+        if (!l1 || l1.id === map.root) return;
+        pushHistory();
+        l1.color = hex;
+        scheduleSave();
+        render(false);
+      }
+
+      function startInlineEdit(nodeId) {
+        const box = layoutCache.nodeBoxes[nodeId];
+        if (!box) return;
+        editingNodeId = nodeId;
+        const editor = document.getElementById('inline-editor');
+        const screenX = view.tx + (box.cx - box.w / 2) * view.scale;
+        const screenY = view.ty + (box.cy - box.h / 2) * view.scale;
+        const screenW = Math.max(150, box.w * view.scale + 18);
+        const screenH = Math.max(36, box.h * view.scale + 8);
+
+        editor.value = box.node.text;
+        editor.style.left = `${Math.max(8, Math.min(window.innerWidth - screenW - 8, screenX - 4))}px`;
+        editor.style.top = `${Math.max(8, Math.min(window.innerHeight - screenH - 8, screenY - 4))}px`;
+        editor.style.width = `${screenW}px`;
+        editor.style.minHeight = `${screenH}px`;
+        editor.style.fontSize = `${Math.max(13, Math.round(box.fontSize * view.scale))}px`;
+        editor.style.display = 'block';
+        editor.focus();
+        editor.select();
+      }
+
+      function finishInlineEdit(commit) {
+        if (!editingNodeId) return;
+        const editor = document.getElementById('inline-editor');
+        const id = editingNodeId;
+        editingNodeId = null;
+        editor.style.display = 'none';
+
+        if (commit) {
+          const map = getActiveMap();
+          const node = map.nodes[id];
+          const nextText = editor.value.trim();
+          if (node && nextText && nextText !== node.text) {
+            pushHistory();
+            node.text = nextText;
+            if (id === map.root) {
+              getActiveDoc().name = nextText;
+              syncMapSelect();
+            }
+            scheduleSave();
+            render(false);
+          }
+        }
+      }
+
+      /* ========================================================================
+         8. Markdown 雙向轉換（Mindsea Map <-> 2 空白縮排 Markdown）
+         ======================================================================== */
+      function mapToMarkdown(map) {
+        const lines = [];
+        function walk(id, depth) {
+          const n = map.nodes[id];
+          if (!n) return;
+          lines.push('  '.repeat(depth) + '- ' + String(n.text || '').replace(/\n/g, ' '));
+          (n.kids || []).forEach(cid => walk(cid, depth + 1));
+        }
+        walk(map.root, 0);
+        return lines.join('\n') + '\n';
+      }
+
+      function markdownToDoc(mdText, fallbackName) {
+        const rawLines = String(mdText || '').replace(/\r\n/g, '\n').split('\n');
+        const items = [];
+        let lastHeadingDepth = -1;
+
+        for (const raw of rawLines) {
+          if (!raw.trim()) continue;
+          const hMatch = raw.match(/^(#{1,6})\s+(.+)$/);
+          if (hMatch) {
+            const lvl = hMatch[1].length - 1;
+            lastHeadingDepth = lvl;
+            items.push({ key: lvl * 100, text: hMatch[2].trim() });
+            continue;
+          }
+          const lMatch = raw.match(/^([ \t]*)[-*+]\s+(.+)$/);
+          if (lMatch) {
+            const sp = lMatch[1].replace(/\t/g, '  ').length;
+            const base = lastHeadingDepth >= 0 ? (lastHeadingDepth + 1) * 100 : 0;
+            items.push({ key: base + sp, text: lMatch[2].trim() });
+            continue;
+          }
+          const sp = raw.match(/^([ \t]*)/)[1].replace(/\t/g, '  ').length;
+          const base = lastHeadingDepth >= 0 ? (lastHeadingDepth + 1) * 100 : 0;
+          items.push({ key: base + sp, text: raw.trim() });
+        }
+
+        const nodes = {};
+        const rootId = genId();
+        const rootText = (items.length === 1 || (items.length > 1 && items[0].key < items[1].key))
+          ? items.shift().text
+          : (fallbackName || '新心智圖');
+
+        nodes[rootId] = { id: rootId, text: rootText, parent: null, kids: [], x: 0, y: 0 };
+        const stack = [{ id: rootId, key: -1 }];
+
+        for (const item of items) {
+          while (stack.length > 1 && stack[stack.length - 1].key >= item.key) {
+            stack.pop();
+          }
+          const parentId = stack[stack.length - 1].id;
+          const id = genId();
+          nodes[id] = { id, text: item.text, parent: parentId, kids: [], x: 0, y: 0 };
+          nodes[parentId].kids.push(id);
+          stack.push({ id, key: item.key });
+        }
+
+        const l1Kids = nodes[rootId].kids;
+        const half = Math.ceil(l1Kids.length / 2);
+        l1Kids.forEach((kidId, idx) => {
+          nodes[kidId].side = idx < half ? 1 : -1;
+          nodes[kidId].color = PALETTE[idx % PALETTE.length];
+        });
+
+        const mapObj = { root: rootId, nodes, links: [] };
+        computeLayout(mapObj);
+        return {
+          app: 'mindsea',
+          version: 1,
+          name: rootText,
+          saved: new Date().toISOString(),
+          map: mapObj
+        };
+      }
+
+      /* ========================================================================
+         9. 匯入與匯出（.md / .json / PNG 2x / SVG）
+         ======================================================================== */
+      function buildExportSvg() {
+        const tokens = THEME_TOKENS[store.theme] || THEME_TOKENS.light;
+        const b = layoutCache.bounds;
+        const pad = 52;
+        const w = Math.ceil(b.width + pad * 2);
+        const h = Math.ceil(b.height + pad * 2);
+        const ox = -b.minX + pad;
+        const oy = -b.minY + pad;
+
+        const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const out = [];
+        out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`);
+        out.push(`<rect width="${w}" height="${h}" fill="${tokens.bg}"/>`);
+        out.push(`<g transform="translate(${ox}, ${oy})">`);
+
+        layoutCache.visibleNodes.forEach(cBox => {
+          if (!cBox.node.parent) return;
+          const pBox = layoutCache.nodeBoxes[cBox.node.parent];
+          if (!pBox) return;
+          const sw = cBox.depth === 1 ? 3 : (cBox.depth === 2 ? 2.2 : 1.6);
+          out.push(`<path d="${branchCurvePath(pBox, cBox)}" fill="none" stroke="${cBox.color}" stroke-width="${sw}" stroke-linecap="round" opacity="0.9"/>`);
+        });
+
+        layoutCache.visibleNodes.forEach(box => {
+          const isRoot = box.depth === 0;
+          const isL1 = box.depth === 1;
+          const x = box.cx - box.w / 2;
+          const y = box.cy - box.h / 2;
+          const rx = isRoot ? 15 : (isL1 ? 12 : 9);
+          const fill = isRoot ? tokens.rootBg : (isL1 ? box.color + tokens.l1Alpha : tokens.nodeBg);
+          const stroke = isRoot ? tokens.rootBorder : box.color;
+          const sw = isRoot ? 2 : (isL1 ? 1.8 : 1.3);
+          const textColor = isRoot ? tokens.rootText : tokens.nodeText;
+
+          out.push(`<g transform="translate(${x}, ${y})">`);
+          out.push(`<rect width="${box.w}" height="${box.h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`);
+          out.push(`<text fill="${textColor}" font-family="${esc(FONT_FAMILY)}" font-size="${box.fontSize}" font-weight="${box.fontWeight}" dominant-baseline="central">`);
+          const totalTH = box.lines.length * box.lineHeight;
+          const startY = (box.h - totalTH) / 2 + box.lineHeight / 2;
+          box.lines.forEach((line, idx) => {
+            const tx = isRoot ? box.w / 2 : box.padX;
+            const anchor = isRoot ? 'middle' : 'start';
+            out.push(`<tspan x="${tx}" y="${startY + idx * box.lineHeight}" text-anchor="${anchor}">${esc(line)}</tspan>`);
+          });
+          out.push(`</text>`);
+
+          if (box.isCollapsed && !isRoot) {
+            const bx = box.side === 1 ? box.w + 13 : -13;
+            const by = box.h / 2;
+            const bw = box.descCount > 9 ? 26 : 22;
+            out.push(`<g transform="translate(${bx}, ${by})"><rect x="${-bw / 2}" y="-9" width="${bw}" height="18" rx="9" fill="${box.color}"/><text x="0" y="0.5" text-anchor="middle" dominant-baseline="central" font-family="${esc(FONT_FAMILY)}" font-size="11" font-weight="700" fill="#0f172a">${box.descCount}</text></g>`);
+          }
+          out.push(`</g>`);
+        });
+
+        out.push(`</g></svg>`);
+        return { svgString: out.join(''), width: w, height: h };
+      }
+
+      function makeFilename(ext) {
+        const name = (getActiveDoc().name || 'mindmap').replace(/[\\/:*?"<>|]/g, '').trim().replace(/\s+/g, '-').toLowerCase();
+        const d = new Date();
+        const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        return `mindsea-${name}-${stamp}.${ext}`;
+      }
+
+      function downloadUrl(url, filename) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      function exportJson() {
+        const doc = getActiveDoc();
+        computeLayout(doc.map);
+        doc.saved = new Date().toISOString();
+        const blob = new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        downloadUrl(url, makeFilename('json'));
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('已匯出 Mindsea v1 JSON');
+      }
+
+      function exportMd() {
+        const md = mapToMarkdown(getActiveMap());
+        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        downloadUrl(url, makeFilename('md'));
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('已匯出 Markdown (.md)');
+      }
+
+      function exportSvg() {
+        const { svgString } = buildExportSvg();
+        const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        downloadUrl(url, makeFilename('svg'));
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('已下載 SVG 向量圖');
+      }
+
+      function exportPng() {
+        const { svgString, width, height } = buildExportSvg();
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = width * 2;
+          canvas.height = height * 2;
+          const ctx = canvas.getContext('2d');
+          ctx.scale(2, 2);
+          ctx.drawImage(img, 0, 0, width, height);
+          downloadUrl(canvas.toDataURL('image/png'), makeFilename('png'));
+          showToast('已下載高畫質 PNG (2x)');
+        };
+        img.onerror = () => showToast('PNG 匯出失敗，請改用 SVG 匯出');
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgString);
+      }
+
+      function handleImportFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const text = String(e.target.result || '');
+          let doc = null;
+
+          if (file.name.toLowerCase().endsWith('.json')) {
+            try {
+              const parsed = JSON.parse(text);
+              if (isValidDoc(parsed)) {
+                doc = {
+                  app: 'mindsea',
+                  version: 1,
+                  name: parsed.name || file.name.replace(/\.json$/i, ''),
+                  saved: parsed.saved || new Date().toISOString(),
+                  map: {
+                    root: parsed.map.root,
+                    nodes: parsed.map.nodes,
+                    links: Array.isArray(parsed.map.links) ? parsed.map.links : []
+                  }
+                };
+              } else {
+                showToast('JSON 格式不符合 Mindsea v1 結構');
+                return;
+              }
+            } catch (err) {
+              showToast('JSON 解析失敗，請檢查檔案');
+              return;
+            }
+          } else {
+            doc = markdownToDoc(text, file.name.replace(/\.(md|markdown|txt)$/i, ''));
+          }
+
+          const nid = 'm_' + genId();
+          store.maps.unshift({ id: nid, doc });
+          switchMap(nid);
+          showToast(`已匯入「${doc.name}」`);
+        };
+        reader.readAsText(file, 'utf-8');
+      }
+
+      /* ========================================================================
+         10. UI 更新與輔助元件
+         ======================================================================== */
+      function syncMapSelect() {
+        const sel = document.getElementById('map-select');
+        if (!sel) return;
+        sel.innerHTML = '';
+        store.maps.forEach(entry => {
+          const opt = document.createElement('option');
+          opt.value = entry.id;
+          opt.textContent = entry.doc.name || '未命名心智圖';
+          if (entry.id === store.activeId) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+
+      function switchMap(id) {
+        store.activeId = id;
+        selectedNodeId = null;
+        undoStack = [];
+        redoStack = [];
+        updateHistoryButtons();
+        syncMapSelect();
+        scheduleSave();
+        render(true);
+      }
+
+      function syncMdDrawer() {
+        const ta = document.getElementById('md-textarea');
+        if (ta) ta.value = mapToMarkdown(getActiveMap());
+      }
+
+      function updateBottomDock() {
+        const dock = document.getElementById('bottom-dock');
+        const map = getActiveMap();
+        if (!selectedNodeId || !map.nodes[selectedNodeId]) {
+          dock.classList.remove('visible');
+          return;
+        }
+        const isRoot = selectedNodeId === map.root;
+        const depth = getNodeDepth(map, selectedNodeId);
+        const isL1 = depth === 1;
+
+        document.getElementById('dock-add-sibling').disabled = isRoot;
+        document.getElementById('dock-delete').disabled = isRoot;
+
+        const showL1Tools = isL1;
+        document.getElementById('dock-l1-sep').style.display = showL1Tools ? 'block' : 'none';
+        document.getElementById('dock-swatches').style.display = showL1Tools ? 'inline-flex' : 'none';
+        document.getElementById('dock-flip').style.display = (showL1Tools && store.layoutMode === 'balanced') ? 'inline-flex' : 'none';
+
+        if (showL1Tools) {
+          const curColor = getBranchColor(map, selectedNodeId);
+          document.querySelectorAll('#dock-swatches .swatch').forEach(sw => {
+            sw.classList.toggle('active', sw.dataset.color === curColor);
+          });
+        }
+
+        dock.classList.add('visible');
+      }
+
+      function openContextMenu(x, y, nodeId) {
+        const menu = document.getElementById('context-menu');
+        const map = getActiveMap();
+        const node = map.nodes[nodeId];
+        const isRoot = nodeId === map.root;
+        const depth = getNodeDepth(map, nodeId);
+
+        document.getElementById('ctx-add-sibling').disabled = isRoot;
+        document.getElementById('ctx-collapse').disabled = isRoot || !node.kids || node.kids.length === 0;
+        document.getElementById('ctx-flip').disabled = depth !== 1 || store.layoutMode !== 'balanced';
+        document.getElementById('ctx-delete').disabled = isRoot;
+
+        menu.classList.add('open');
+        const mw = menu.offsetWidth || 185;
+        const mh = menu.offsetHeight || 220;
+        menu.style.left = `${Math.min(x, window.innerWidth - mw - 10)}px`;
+        menu.style.top = `${Math.min(y, window.innerHeight - mh - 10)}px`;
+      }
+
+      function closeContextMenu() {
+        document.getElementById('context-menu').classList.remove('open');
+      }
+
+      function openModal({ title, desc, inputVal, buttons = [] }) {
+        const backdrop = document.getElementById('modal-backdrop');
+        const box = document.getElementById('modal-box');
+        box.innerHTML = '';
+
+        const h = document.createElement('h3');
+        h.className = 'modal-title';
+        h.textContent = title;
+        box.appendChild(h);
+
+        if (desc) {
+          const p = document.createElement('p');
+          p.className = 'modal-desc';
+          p.textContent = desc;
+          box.appendChild(p);
+        }
+
+        let inputEl = null;
+        if (inputVal !== undefined) {
+          inputEl = document.createElement('input');
+          inputEl.className = 'modal-input';
+          inputEl.value = inputVal;
+          box.appendChild(inputEl);
+        }
+
+        const actions = document.createElement('div');
+        actions.className = 'modal-actions';
+        buttons.forEach(cfg => {
+          const b = document.createElement('button');
+          b.className = 'btn ' + (cfg.cls || 'btn-outline');
+          b.textContent = cfg.label;
+          b.addEventListener('click', () => {
+            backdrop.classList.remove('open');
+            if (cfg.onClick) cfg.onClick(inputEl ? inputEl.value : undefined);
+          });
+          actions.appendChild(b);
+        });
+        box.appendChild(actions);
+        backdrop.classList.add('open');
+        if (inputEl) setTimeout(() => { inputEl.focus(); inputEl.select(); }, 30);
+      }
+
+      let toastTimer = null;
+      function showToast(msg, action = null) {
+        const el = document.getElementById('toast');
+        el.innerHTML = '';
+        const span = document.createElement('span');
+        span.textContent = msg;
+        el.appendChild(span);
+
+        if (action && action.label && action.onClick) {
+          const btn = document.createElement('button');
+          btn.className = 'toast-btn';
+          btn.textContent = action.label;
+          btn.addEventListener('click', () => {
+            el.classList.remove('show');
+            clearTimeout(toastTimer);
+            action.onClick();
+          });
+          el.appendChild(btn);
+        }
+
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), action ? 4200 : 2200);
+      }
+
+      /* ========================================================================
+         11. 畫布拖曳、縮放、鍵盤快捷鍵與搜尋
+         ======================================================================== */
+      function initCanvasEvents() {
+        const svg = document.getElementById('mindmap-svg');
+        let panning = false;
+        let panX = 0, panY = 0;
+
+        svg.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const rect = svg.getBoundingClientRect();
+          zoomAt(e.clientX - rect.left, e.clientY - rect.top, e.deltaY < 0 ? 1.1 : 0.91);
+        }, { passive: false });
+
+        svg.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
+          if (editingNodeId) finishInlineEdit(true);
+          closeContextMenu();
+          panning = true;
+          panX = e.clientX - view.tx;
+          panY = e.clientY - view.ty;
+          svg.classList.add('panning');
+        });
+
+        svg.addEventListener('click', () => {
+          closeContextMenu();
+          if (selectedNodeId) {
+            selectedNodeId = null;
+            render(false);
+          }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (!panning) return;
+          view.tx = e.clientX - panX;
+          view.ty = e.clientY - panY;
+          applyTransform();
+        });
+
+        window.addEventListener('mouseup', () => {
+          if (panning) {
+            panning = false;
+            svg.classList.remove('panning');
+          }
+        });
+
+        // 觸控平移與雙指縮放
+        let lastDist = 0;
+        svg.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            panning = true;
+            panX = e.touches[0].clientX - view.tx;
+            panY = e.touches[0].clientY - view.ty;
+          } else if (e.touches.length === 2) {
+            panning = false;
+            lastDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          }
+        }, { passive: true });
+
+        svg.addEventListener('touchmove', (e) => {
+          if (e.touches.length === 1 && panning) {
+            e.preventDefault();
+            view.tx = e.touches[0].clientX - panX;
+            view.ty = e.touches[0].clientY - panY;
+            applyTransform();
+          } else if (e.touches.length === 2) {
+            e.preventDefault();
+            const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+            const rect = svg.getBoundingClientRect();
+            const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+            const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+            if (lastDist > 0) zoomAt(cx, cy, d / lastDist);
+            lastDist = d;
+          }
+        }, { passive: false });
+
+        svg.addEventListener('touchend', () => {
+          panning = false;
+          lastDist = 0;
+        });
+      }
+
+      function openSearchBar() {
+        const bar = document.getElementById('search-bar');
+        const input = document.getElementById('search-input');
+        bar.classList.add('open');
+        input.focus();
+        input.select();
+      }
+
+      function runSearch() {
+        const q = document.getElementById('search-input').value.trim().toLowerCase();
+        const map = getActiveMap();
+        searchMatches = [];
+        if (q) {
+          Object.values(map.nodes).forEach(n => {
+            if ((n.text || '').toLowerCase().includes(q)) searchMatches.push(n.id);
+          });
+        }
+        searchIndex = searchMatches.length > 0 ? 0 : -1;
+        updateSearchUI();
+      }
+
+      function updateSearchUI() {
+        document.getElementById('search-count').textContent = searchMatches.length > 0 ? `${searchIndex + 1}/${searchMatches.length}` : '0/0';
+        if (searchIndex >= 0 && searchMatches[searchIndex]) {
+          const targetId = searchMatches[searchIndex];
+          const map = getActiveMap();
+          let cur = map.nodes[targetId];
+          while (cur && cur.parent && map.nodes[cur.parent]) {
+            if (map.nodes[cur.parent].collapsed) map.nodes[cur.parent].collapsed = false;
+            cur = map.nodes[cur.parent];
+          }
+          selectedNodeId = targetId;
+          render(false);
+          centerOnNode(targetId);
+        } else {
+          render(false);
+        }
+      }
+
+      function initKeyboard() {
+        const inlineEditor = document.getElementById('inline-editor');
+        inlineEditor.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            finishInlineEdit(true);
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            finishInlineEdit(false);
+          }
+        });
+        inlineEditor.addEventListener('blur', () => finishInlineEdit(true));
+
+        window.addEventListener('keydown', (e) => {
+          const tag = (document.activeElement && document.activeElement.tagName) || '';
+          const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+          if (e.key === 'Escape') {
+            closeContextMenu();
+            document.getElementById('search-bar').classList.remove('open');
+            searchMatches = [];
+            render(false);
+            return;
+          }
+
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
+            e.preventDefault();
+            openSearchBar();
+            return;
+          }
+
+          if (isTyping) return;
+
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+            e.preventDefault();
+            if (e.shiftKey) performRedo();
+            else performUndo();
+            return;
+          }
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+            e.preventDefault();
+            performRedo();
+            return;
+          }
+
+          if (e.key === 'Tab' && selectedNodeId) {
+            e.preventDefault();
+            addChildNode(selectedNodeId);
+          } else if (e.key === 'Enter' && selectedNodeId) {
+            e.preventDefault();
+            addSiblingNode(selectedNodeId);
+          } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedNodeId) {
+            e.preventDefault();
+            deleteSelectedNode();
+          } else if ((e.key === ' ' || e.key === 'F2') && selectedNodeId) {
+            e.preventDefault();
+            startInlineEdit(selectedNodeId);
+          } else if (e.key.toLowerCase() === 'c' && selectedNodeId) {
+            e.preventDefault();
+            toggleCollapse(selectedNodeId);
+          } else if (e.key.toLowerCase() === 'f') {
+            e.preventDefault();
+            fitToScreen();
+          }
+        });
+      }
+
+      /* ========================================================================
+         12. 綁定所有 UI 控制項與初始化
+         ======================================================================== */
+      function applyThemeUI() {
+        document.body.setAttribute('data-theme', store.theme);
+        document.getElementById('btn-theme').textContent = store.theme === 'dark' ? '☀️' : '🌙';
+      }
+
+      function applyLayoutUI() {
+        document.getElementById('layout-label').textContent = store.layoutMode === 'right' ? '向右展開' : '左右平衡';
+      }
+
+      function initUI() {
+        // 地圖選單與管理
+        document.getElementById('map-select').addEventListener('change', (e) => switchMap(e.target.value));
+
+        document.getElementById('btn-new-map').addEventListener('click', () => {
+          openModal({
+            title: '建立全新心智圖',
+            desc: '輸入中心主題名稱：',
+            inputVal: '我的新心智圖',
+            buttons: [
+              { label: '取消' },
+              {
+                label: '建立', cls: 'btn-primary', onClick: (val) => {
+                  const title = (val || '').trim() || '未命名心智圖';
+                  const doc = markdownToDoc(`- ${title}\n  - 分支一\n  - 分支二\n`, title);
+                  const nid = 'm_' + genId();
+                  store.maps.unshift({ id: nid, doc });
+                  switchMap(nid);
+                  showToast(`已建立「${title}」`);
+                }
+              }
+            ]
+          });
+        });
+
+        document.getElementById('btn-rename-map').addEventListener('click', () => {
+          const doc = getActiveDoc();
+          openModal({
+            title: '重新命名心智圖',
+            inputVal: doc.name || '',
+            buttons: [
+              { label: '取消' },
+              {
+                label: '儲存', cls: 'btn-primary', onClick: (val) => {
+                  const next = (val || '').trim();
+                  if (!next) return;
+                  pushHistory();
+                  doc.name = next;
+                  const root = doc.map.nodes[doc.map.root];
+                  if (root) root.text = next;
+                  syncMapSelect();
+                  scheduleSave();
+                  render(false);
+                }
+              }
+            ]
+          });
+        });
+
+        document.getElementById('btn-delete-map').addEventListener('click', () => {
+          if (store.maps.length <= 1) {
+            showToast('至少需要保留一份心智圖');
+            return;
+          }
+          const entry = getActiveEntry();
+          openModal({
+            title: '刪除心智圖',
+            desc: `確定要刪除「${entry.doc.name}」嗎？此操作無法復原。`,
+            buttons: [
+              { label: '取消' },
+              {
+                label: '確定刪除', cls: 'btn-danger-solid', onClick: () => {
+                  store.maps = store.maps.filter(m => m.id !== entry.id);
+                  switchMap(store.maps[0].id);
+                  showToast('已刪除心智圖');
+                }
+              }
+            ]
+          });
+        });
+
+        // Undo / Redo / Layout / Theme
+        document.getElementById('btn-undo').addEventListener('click', performUndo);
+        document.getElementById('btn-redo').addEventListener('click', performRedo);
+        document.getElementById('btn-layout').addEventListener('click', () => {
+          store.layoutMode = store.layoutMode === 'balanced' ? 'right' : 'balanced';
+          applyLayoutUI();
+          scheduleSave();
+          render(true);
+        });
+        document.getElementById('btn-theme').addEventListener('click', () => {
+          store.theme = store.theme === 'light' ? 'dark' : 'light';
+          applyThemeUI();
+          scheduleSave();
+          render(false);
+        });
+
+        // 搜尋
+        document.getElementById('btn-search').addEventListener('click', openSearchBar);
+        document.getElementById('search-input').addEventListener('input', runSearch);
+        document.getElementById('btn-search-next').addEventListener('click', () => {
+          if (searchMatches.length === 0) return;
+          searchIndex = (searchIndex + 1) % searchMatches.length;
+          updateSearchUI();
+        });
+        document.getElementById('btn-search-prev').addEventListener('click', () => {
+          if (searchMatches.length === 0) return;
+          searchIndex = (searchIndex - 1 + searchMatches.length) % searchMatches.length;
+          updateSearchUI();
+        });
+        document.getElementById('btn-search-close').addEventListener('click', () => {
+          document.getElementById('search-bar').classList.remove('open');
+          searchMatches = [];
+          render(false);
+        });
+
+        // Markdown 大綱抽屜
+        document.getElementById('btn-outline').addEventListener('click', () => {
+          const d = document.getElementById('drawer-md');
+          const willOpen = !d.classList.contains('open');
+          d.classList.toggle('open', willOpen);
+          if (willOpen) syncMdDrawer();
+        });
+        document.getElementById('btn-close-md').addEventListener('click', () => {
+          document.getElementById('drawer-md').classList.remove('open');
+        });
+        document.getElementById('btn-copy-md').addEventListener('click', () => {
+          const ta = document.getElementById('md-textarea');
+          ta.select();
+          document.execCommand('copy');
+          showToast('已複製 Markdown 到剪貼簿');
+        });
+        document.getElementById('btn-apply-md').addEventListener('click', () => {
+          const text = document.getElementById('md-textarea').value;
+          pushHistory();
+          const rebuilt = markdownToDoc(text, getActiveDoc().name);
+          getActiveEntry().doc = rebuilt;
+          selectedNodeId = rebuilt.map.root;
+          syncMapSelect();
+          scheduleSave();
+          render(true);
+          showToast('已套用大綱到心智圖');
+        });
+
+        // 匯入 / 匯出下拉
+        const dd = document.getElementById('dd-io');
+        document.getElementById('btn-io-toggle').addEventListener('click', (e) => {
+          e.stopPropagation();
+          dd.classList.toggle('open');
+        });
+        document.addEventListener('click', () => {
+          dd.classList.remove('open');
+          closeContextMenu();
+        });
+
+        const fileInput = document.getElementById('file-input');
+        document.getElementById('btn-import').addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            handleImportFile(e.target.files[0]);
+            fileInput.value = '';
+          }
+        });
+        document.getElementById('btn-export-md').addEventListener('click', exportMd);
+        document.getElementById('btn-export-json').addEventListener('click', exportJson);
+        document.getElementById('btn-export-png').addEventListener('click', exportPng);
+        document.getElementById('btn-export-svg').addEventListener('click', exportSvg);
+
+        // 底部操作列
+        document.getElementById('dock-add-child').addEventListener('click', () => addChildNode(selectedNodeId));
+        document.getElementById('dock-add-sibling').addEventListener('click', () => addSiblingNode(selectedNodeId));
+        document.getElementById('dock-edit').addEventListener('click', () => startInlineEdit(selectedNodeId));
+        document.getElementById('dock-delete').addEventListener('click', deleteSelectedNode);
+        document.getElementById('dock-flip').addEventListener('click', () => flipBranchSide(selectedNodeId));
+
+        // 顏色圓點
+        const swatchesWrap = document.getElementById('dock-swatches');
+        PALETTE.forEach(hex => {
+          const sw = document.createElement('button');
+          sw.className = 'swatch';
+          sw.dataset.color = hex;
+          sw.style.background = hex;
+          sw.title = '更換分支顏色';
+          sw.addEventListener('click', () => setBranchColor(selectedNodeId, hex));
+          swatchesWrap.appendChild(sw);
+        });
+
+        // 右鍵選單
+        document.getElementById('ctx-add-child').addEventListener('click', () => { closeContextMenu(); addChildNode(selectedNodeId); });
+        document.getElementById('ctx-add-sibling').addEventListener('click', () => { closeContextMenu(); addSiblingNode(selectedNodeId); });
+        document.getElementById('ctx-edit').addEventListener('click', () => { closeContextMenu(); startInlineEdit(selectedNodeId); });
+        document.getElementById('ctx-collapse').addEventListener('click', () => { closeContextMenu(); toggleCollapse(selectedNodeId); });
+        document.getElementById('ctx-flip').addEventListener('click', () => { closeContextMenu(); flipBranchSide(selectedNodeId); });
+        document.getElementById('ctx-delete').addEventListener('click', () => { closeContextMenu(); deleteSelectedNode(); });
+
+        // 縮放按鈕
+        document.getElementById('btn-zoom-in').addEventListener('click', () => {
+          const s = document.getElementById('canvas-stage');
+          zoomAt(s.clientWidth / 2, s.clientHeight / 2, 1.18);
+        });
+        document.getElementById('btn-zoom-out').addEventListener('click', () => {
+          const s = document.getElementById('canvas-stage');
+          zoomAt(s.clientWidth / 2, s.clientHeight / 2, 0.85);
+        });
+        document.getElementById('btn-fit').addEventListener('click', fitToScreen);
+
+        document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+          if (e.target.id === 'modal-backdrop') e.target.classList.remove('open');
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        loadStore();
+        applyThemeUI();
+        applyLayoutUI();
+        syncMapSelect();
+        initCanvasEvents();
+        initKeyboard();
+        initUI();
+        render(true);
+      });
+    })();
+  </script>
+</body>
+</html>
